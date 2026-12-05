@@ -125,7 +125,7 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     Modo Página, menu de estrutura, Wake Lock, **compartilhar/receber por link**
     (`#imp=`), **contagem ao sincronizar**, **detecção/validação de tom** e a
     compatibilidade com o nome antigo.
-    Falhou = sai com código ≠ 0 e lista o que quebrou. (~522 verificações na v0.67.1.)
+    Falhou = sai com código ≠ 0 e lista o que quebrou. (~524 verificações na v0.67.2.)
 - **Manual:** abra `louvai.html` no navegador (ou no celular) e percorra o fluxo.
 
 ---
@@ -175,6 +175,12 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   (`deleted:[{id,k,at}]` no snapshot, objeto apagado de verdade + poda), sem as quais o sync
   **ressuscita** o que foi excluído. **Implementado: Inc. 1 na v0.59.0, Inc. 2 na v0.60.0** (status e
   lições de execução no topo do plano).
+- `docs/planos/PLANO-posicoes-acorde.md` — **posições, leitura e baixo** nos diagramas de acorde: tabela
+  de leitura da cifra pesquisada (nona sem 7ª escrita = adicionada, `4` = sus4, `7+` = 7M; ambíguos
+  viram posição alternativa rotulada), várias posições no popover + folha "Todas as posições", memória
+  da posição (ajuste + "Usar esta", só no aparelho) e o baixo do acorde com barra. Medido no repertório
+  real (70 músicas). **Status: 📝 planejado e validado** (2026-12-05; 3 revisores, 26 achados
+  incorporados). O pré-requisito (toque que fechava o diagrama no celular) saiu na **v0.67.2**.
 - `docs/planos/PLANO-ui.md` — polimento de UI/ícones em **ondas**, **concluído (v0.28.0→v0.36.1)**: Onda 1
   (ganhos rápidos + ícone do Backup, v0.28.0); Onda 2 (ícones SVG inline via `ICONS`/`icon()`,
   v0.29.0); Onda 3 = M2 ⚙ seções (v0.30.0) · M4 linguagem de card (v0.31.0) · M5 `#reposheet`
@@ -265,6 +271,11 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   (curada → template → null/"sem diagrama"), `chordSvg` (grade 6×5 SVG tema-aware) e
   `showChordDiagram` (popover). Gatilho: `pointerup` no `#p-body` com `.chord` (toque parado,
   prioridade sobre virar-página). No player o acorde já é a **forma com capô** (`ctxShape`).
+  ⚠️ **O fundo `#chorddiagbg` só fecha se o `pointerdown` aconteceu nele (v0.67.2):** o diagrama abre
+  no `pointerup`, e o *click* que o celular sintetiza depois caía no fundo recém-mostrado e o fechava no
+  mesmo toque — no celular o diagrama "não aparecia" (v0.25.0→v0.67.1; no mouse não acontece).
+  `fundoDoDiagramaPressionado` é zerado no `showChordDiagram`. **Teste de overlay aberto por toque usa
+  toque real via CDP** (`Input.dispatchTouchEvent`), nunca só `.click()` de mouse.
 - **Corretor do editor:** `lintCifra` + `runLint`.
 - **Importar texto colado:** `parseImport` e `isMeta` (regras de limpeza do
   Cifra Club: remove `Tom:`, `Capotraste`, `Cifra:`, `Favoritar`, URLs…). O cabeçalho para também

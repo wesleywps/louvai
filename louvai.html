@@ -974,7 +974,7 @@ body.light .keyhint{color:#b45309}
    • Escalas/Setlists  (recência, lista, detalhe, editor, seletor, Apresentação)
    • Sheet & toast · Tema · Busca · Boot
    ========================================================================= */
-const APP_VERSION = "0.67.1";  // ← versão do app (ver CHANGELOG.md)
+const APP_VERSION = "0.67.2";  // ← versão do app (ver CHANGELOG.md)
 
 /* ---------- Música: notas e transposição ---------- */
 const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -1138,6 +1138,10 @@ function chordSvg(fg){
     if(v>0 && v>=start && v<start+ROWS) p+=`<circle class="dot" cx="${X(i)}" cy="${Y(v-start)+gh/2}" r="5.5"/>`; }
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${p}</svg>`;
 }
+// No celular, o toque que abre o diagrama (no pointerup) ainda gera um click sintetizado, que cai
+// no fundo recém-mostrado. Se o fundo fechasse em qualquer click, o diagrama sumia no mesmo toque
+// (bug de campo da v0.25.0 à v0.67.1). Ele só fecha se o gesto COMEÇOU nele, depois da abertura.
+let fundoDoDiagramaPressionado=false;
 function hideChordDiagram(){
   const estavaAberto=!$("#chorddiag").classList.contains("hidden");
   $("#chorddiag").classList.add("hidden"); $("#chorddiagbg").classList.add("hidden");
@@ -1145,6 +1149,7 @@ function hideChordDiagram(){
 }
 function showChordDiagram(name, anchor){
   const fg=fingering(name), box=$("#chorddiag");
+  fundoDoDiagramaPressionado=false;
   box.innerHTML='<div class="cd-name">'+esc(name)+'</div>'+(fg?chordSvg(fg):'<div class="cd-none">sem diagrama 🙂</div>');
   $("#chorddiagbg").classList.remove("hidden"); box.classList.remove("hidden");
   // posiciona perto do acorde tocado, clampado na viewport (mede com o tamanho real)
@@ -2691,7 +2696,8 @@ pbody.addEventListener("pointerup",e=>{
 pbody.addEventListener("pointercancel",e=>{ pgPtrs.delete(e.pointerId); if(pgPtrs.size<2) pinching=false; if(pgPtrs.size===0) pinchWasActive=false; });
 /* iOS Safari: previne o zoom de página da pinça (esses eventos não disparam em Android/desktop) */
 ["gesturestart","gesturechange","gestureend"].forEach(ev=>pbody.addEventListener(ev,e=>e.preventDefault()));
-$("#chorddiagbg").onclick=hideChordDiagram;
+$("#chorddiagbg").addEventListener("pointerdown",()=>{ fundoDoDiagramaPressionado=true; });
+$("#chorddiagbg").onclick=()=>{ if(fundoDoDiagramaPressionado) hideChordDiagram(); fundoDoDiagramaPressionado=false; };
 /* DESLIZAR nativo (scroll-snap) atualiza o índice quando a rolagem assenta */
 let pgScrollT=null;
 $("#p-body").addEventListener("scroll",()=>{

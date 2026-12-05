@@ -837,9 +837,38 @@ const shown = await page.evaluate(() => ({
 }));
 ok(shown.open && shown.svg, "Tocar no acorde abre o diagrama (SVG)");
 ok(shown.name === "C", "Diagrama mostra o acorde tocado (C)");
-await page.evaluate(() => document.getElementById("chorddiagbg").click());
+await page.mouse.click(10, 900);   // gesto real no fundo (canto inferior, longe do popover)
 await page.waitForTimeout(100);
 ok(await page.evaluate(() => document.getElementById("chorddiag").classList.contains("hidden")), "Tocar fora fecha o diagrama");
+
+// v0.67.2 — REGRESSÃO de campo: no celular o diagrama "não aparecia". O toque que o abre gera um
+// click sintetizado que caía no fundo recém-mostrado e o fechava na hora. Só o TOQUE reproduz (o
+// clique de mouse acima nunca pegou), por isso aqui é toque de verdade via CDP.
+const ctxDiagToque = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const pageDiagToque = await ctxDiagToque.newPage();
+await pageDiagToque.addInitScript(() => {
+  localStorage.setItem("louvai.settings.v1", JSON.stringify({ theme: "dark", seeded: true, lastBackup: Date.now(), dirtySinceBackup: false, autoPull: false }));
+  localStorage.setItem("louvai.songs.v1", JSON.stringify([
+    { id: "dt", title: "Diag Toque", artist: "A", key: "C", capo: 0, tags: [], updatedAt: 1, body: "C  G  Am  F\nletra de teste" }]));
+});
+await pageDiagToque.goto(APP_URL);
+await pageDiagToque.waitForFunction(() => typeof openPlayer === "function");
+await pageDiagToque.evaluate(() => openPlayer("dt"));
+await pageDiagToque.waitForTimeout(250);
+const cdpDiag = await ctxDiagToque.newCDPSession(pageDiagToque);
+const tocaNaTela = async (x, y) => {
+  await cdpDiag.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  await pageDiagToque.waitForTimeout(80);
+  await cdpDiag.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await pageDiagToque.waitForTimeout(400);
+};
+const diagramaAberto = () => pageDiagToque.evaluate(() => !document.getElementById("chorddiag").classList.contains("hidden"));
+const acordeTocado = await pageDiagToque.locator("#p-body .chord").first().boundingBox();
+await tocaNaTela(acordeTocado.x + acordeTocado.width / 2, acordeTocado.y + acordeTocado.height / 2);
+ok(await diagramaAberto(), "No celular, tocar no acorde abre o diagrama e ele CONTINUA aberto (o click do próprio toque não o fecha)");
+await tocaNaTela(10, 834);
+ok(!(await diagramaAberto()), "No celular, um toque de verdade fora do diagrama fecha");
+await ctxDiagToque.close();
 
 // ===== v0.26.0 — repertório + escalas por link (pull do GitHub Pages) =====
 // "Exportar tudo" gera um snapshot louvai-full com songs E escalas

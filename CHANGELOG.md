@@ -8,6 +8,25 @@ mudança grande/incompatível. A versão atual aparece dentro do app, ao lado do
 
 ---
 
+## v0.67.2 — Correção: no celular, o diagrama do acorde fechava no mesmo toque que o abria
+**Correção (reporte de campo, existia desde a v0.25.0).** No computador, clicar num acorde mostrava a
+pegada e ela ficava na tela. No celular, o diagrama **não aparecia**: abria e fechava no mesmo toque,
+rápido demais para ser visto.
+- **Causa:** o diagrama abre quando o dedo sai da tela (`pointerup`), e nesse momento aparece o fundo
+  que fecha o diagrama ao ser tocado. Depois do `pointerup`, o celular ainda gera um *click* para o
+  mesmo toque, e esse *click* caía no fundo recém-mostrado. Com o mouse isso não acontece, porque o
+  *click* vai para onde o botão foi apertado (o acorde).
+- **Correção:** o fundo só fecha o diagrama se o toque **começou nele**, depois da abertura. Tocar de
+  verdade fora do diagrama continua fechando.
+- **Por que a suíte não pegava:** o teste abria o acorde com clique de mouse e fechava chamando o
+  `click()` por dentro, sem gesto. Agora há um teste com **toque real** (eventos de toque do Chromium)
+  que falharia com o bug: o diagrama tem de continuar aberto 400 ms depois do toque. O teste antigo de
+  "tocar fora fecha" passou a usar um clique de verdade.
+- Achado pela validação adversarial do `PLANO-posicoes-acorde.md` e confirmado no aparelho pelo dono.
+- **524 verificações** (2 novas).
+
+---
+
 ## v0.67.1 — Correção: o puxador aparecia escondido atrás da barra do topo
 **Correção (reporte de campo).** Ao puxar a lista para baixo, a pílula *"Puxe para atualizar o
 repertório"* surgia **por trás** da barra do topo — o gesto funcionava, mas sem o aviso visível não

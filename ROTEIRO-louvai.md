@@ -2,7 +2,7 @@
 
 App de cifras **offline-first** para ministério de música de igreja. Documento de
 acompanhamento: liga o que já foi construído (ver `CHANGELOG.md`) ao que vem a
-seguir. Atualizado até a **v0.67.1**.
+seguir. Atualizado até a **v0.67.2**.
 
 > **Nome:** o projeto nasceu como **Levita** e foi renomeado para **Louvai** na
 > v0.9.0 — "louvai" é convite a todos adorarem, sem remeter a uma classe
@@ -161,6 +161,8 @@ instalação complexa.
 
 | **v0.67.1** | correção | **O puxador do gesto aparecia atrás da barra do topo** (`z-index` 29 contra 30, ancorado em `top:0`). Agora nasce **abaixo** da barra — medindo o rodapé dela na hora, porque a altura muda com a área de segurança — e **acima** no empilhamento. Regressão verificada por medição (geometria + camadas). |
 
+| **v0.67.2** | correção | **No celular, o diagrama do acorde fechava no mesmo toque que o abria** (desde a v0.25.0; no computador funcionava). O *click* que o celular gera depois do toque caía no fundo recém-mostrado e o fechava. Agora o fundo só fecha se o toque começou nele. Achado na validação do plano de posições e confirmado no aparelho; regressão com **toque real**, não clique de mouse. |
+
 > O detalhamento de cada versão está em `CHANGELOG.md`.
 
 ---
@@ -265,7 +267,10 @@ Backlog organizado por tema. A **ordem sugerida** está logo abaixo.
   *(entregue na v0.17.0 — transposição que preserva o intervalo; botão ♯/♭ removido)*
 - [x] **Diagramas de acorde** (pegada) ao tocar no acorde. *(entregue na v0.25.0 — híbrido
   curado + motor de pestanas; capo-aware; validado por notas — ver `PLANO-diagramas-acorde.md`)*
-  - [ ] *Evoluções:* outras posições por acorde; dim/aug/m7b5/6 no motor; cavaco/ukulele.
+  - [ ] *Evoluções:* **posições, leitura e baixo** — planejado em `PLANO-posicoes-acorde.md`
+    (2026-12-05): ler a cifra como a teoria lê (nona adicionada, `4` = sus4, `7+` = 7M…) e desenhar
+    as qualidades que faltam (Inc. 1), várias posições no popover + folha "Todas as posições" +
+    lembrar a escolha (Inc. 2) e o baixo do acorde com barra (Inc. 3). Cavaco/ukulele seguem fora.
 - [ ] **Resolver o modelo de capotraste** (cifra do Cifra Club já vem nas formas com capo).
 
 ### Tema D — Repertório e escalas
@@ -382,4 +387,4 @@ Backlog organizado por tema. A **ordem sugerida** está logo abaixo.
 O ritual de versão é o mesmo nos dois: CHANGELOG → `APP_VERSION` → commit + tag →
 sincronizar o `index.html` (distribuição pelo GitHub Pages).
 
-*Última atualização deste roteiro: v0.67.1.*
+*Última atualização deste roteiro: v0.67.2.*
