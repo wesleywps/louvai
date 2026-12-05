@@ -13,6 +13,10 @@
 > `OPEN` por assinatura e detecção de tom protegida. Sem diagrama: 566 → **0** ocorrências; 53
 > pegadas do repertório mudaram, todas revisadas; tom: 2 músicas mudam, ambas para melhor (538
 > verificações, 14 novas). Lições no fim do Incremento 1.
+> **Inc. 2 — v0.69.0 ✅:** `chordPositions` (principal → curadas alternativas → simplificada de 4 cordas
+> → outras pestanas → leitura alternativa), popover com setas/deslize/teclado, folha "Todas as
+> posições" e memória com as 6 regras do 2.4 (574 verificações, 34 novas, todas com toque real).
+> Lições no fim do Incremento 2.
 >
 > **Decisões do dono (2026-12-05):**
 > 1. Trocar de posição **dentro do popover** e **também** abrir todas numa **folha**.
@@ -267,7 +271,7 @@ a de raiz na 4ª para sus2 (`x x 0 2 3 0`). O `Cdim7` não precisou de curada: a
 
 ---
 
-# Incremento 2 — várias posições: popover, folha e memória (v0.69.0)
+# Incremento 2 — várias posições: popover, folha e memória (v0.69.0) ✅
 
 ## 2.1 Motor
 - **`chordPositions(nome)`** devolve uma lista em **ordem estável** de `{id, frets, barre, rotulo}`.
@@ -381,6 +385,24 @@ No Android, o voltar sai do fullscreen **sem** `popstate`; no desktop, o Esc faz
 desligado, e o 2º voltar não faz nada. Isso já acontece hoje com o diagrama, e a folha amplia o caso.
 **Correção:** desligar o imersivo só quando `full` estiver no topo da pilha; senão, desligar quando a
 pilha voltar até ele.
+
+## O que a execução do Inc. 2 ensinou
+- **O click do toque não é confiável logo depois de um deslize rápido.** Com o fundo fechando no
+  click, o 1º toque fora depois de deslizar entre posições não fazia nada: o navegador trata esse
+  toque como "parar o arremesso" e não gera o click. Isso só aparece com toque real (CDP); com 1,5 s
+  de espera ou com um deslize lento, o click volta. **Correção:** fundo e botões agem no `pointerup`
+  (o dedo subiu onde desceu), e o `touchend` cancela o click sintetizado. O click do botão só vale
+  pelo teclado (`detail===0`).
+- **O cancelamento é garantia, não a causa.** Um protótipo sem o `touchend` mostrou que, no Chromium,
+  o click não atravessa até o ⚙ que fica embaixo do fundo. O teste "tocar fora em cima do ⚙" trava o
+  comportamento, e o comentário no código não afirma mais do que isso.
+- **A simplificada só faz sentido quando a principal é pestana.** Para o C, o G e outros acordes com
+  forma aberta, a "simplificada" sairia na 5ª casa ou acima e confundiria. Ela só entra quando a
+  principal tem pestana.
+- **A "Tríade" do `C°` precisou de forma própria.** Ela ganhou família `dim` (`0,3,6`) no `FAM_SIG`,
+  com forma de raiz na 6ª e na 5ª, conferidas nas 12 raízes pelo teste.
+- **Cada posição carrega os seus intervalos (`iv`).** Sem isso o teste não tinha como conferir as notas
+  da leitura alternativa (a "Com terça" do `A2` soa uma terça que a principal não tem).
 
 ---
 

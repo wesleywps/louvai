@@ -23,6 +23,7 @@
   /* superfícies em camadas de brilho (elevação = mais claro, estilo Spotify) */
   --bg:#121212; --bg2:#181818; --panel:#1e1e1e; --panel2:#282828;
   --line:rgba(255,255,255,.09); --text:#ffffff; --muted:#c4c4c4;   /* secundário mais claro p/ contraste no escuro (a11y v0.43.2) */
+  --diag-grid:#7a7a7a;                  /* grade do diagrama: ≥ 3:1 sobre o painel (o --line dava 1,31:1) */
   /* acento violeta (worship) — token único: trocar aqui muda o app todo */
   --accent:#a78bfa; --accent-strong:#8b5cf6; --accent-soft:#c4b5fd;
   --accent-ink:#190b2e;                 /* tinta sobre o acento (contraste AA) */
@@ -48,7 +49,7 @@
 }
 .light{
   --bg:#f6f5f8; --bg2:#edebf2; --panel:#ffffff; --panel2:#f1eff6;
-  --line:rgba(28,20,46,.13); --text:#17131f; --muted:#5f5a6e;
+  --line:rgba(28,20,46,.13); --text:#17131f; --muted:#5f5a6e; --diag-grid:#8b8697;
   --accent:#7c3aed; --accent-strong:#6d28d9; --accent-soft:#5b21b6;
   --accent-ink:#ffffff;
   --accent-glow:rgba(124,58,237,.35);
@@ -533,9 +534,9 @@ body.light .keyhint{color:#b45309}
 /* Teto de altura + corpo rolável: o sheet nunca cobre a tela toda (sobra a faixa do
    backdrop no topo p/ tocar e fechar) e o conteúdo rola quando a tela é baixa. Vale
    pro menu genérico (#sheet) e pro Ajustes da cifra (#playersheet), que tem muitas opções. */
-#sheet,#playersheet{max-height:86dvh;display:flex;flex-direction:column}
-#sheet .grip,#sheet h3,#playersheet .grip,#playersheet h3{flex:0 0 auto}
-#sheet-body,#playersheet .sheetctrls{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#sheet,#playersheet,#chordsheet{max-height:86dvh;display:flex;flex-direction:column}
+#sheet .grip,#sheet h3,#playersheet .grip,#playersheet h3,#chordsheet .grip,#chordsheet h3{flex:0 0 auto}
+#sheet-body,#playersheet .sheetctrls,#chordsheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheet .grip{width:42px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 14px}
 .sheet h3{margin:0 6px 10px;font-size:17px;font-weight:700;letter-spacing:-.2px}
 .sheetnote{margin:-4px 6px 12px;font-size:13px;color:var(--muted);line-height:1.4}
@@ -566,18 +567,42 @@ body.light .keyhint{color:#b45309}
 .sheetitem.danger{color:var(--danger)}
 /* diagrama de acorde (toque no acorde → popover com a pegada) */
 #chorddiagbg{position:fixed;inset:0;z-index:60}
+/* touch-action:none é obrigatório para o deslize entre posições: sem ele o toque termina em
+   pointercancel (o navegador assume o gesto), mesmo com preventDefault no pointermove */
 .chorddiag{position:fixed;z-index:61;background:var(--panel);border:1px solid var(--line);
   border-radius:14px;padding:9px 11px 7px;box-shadow:0 16px 44px -10px rgba(0,0,0,.55);
-  display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text)}
+  display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text);
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.chorddiag.varias{width:214px;padding:8px 0 4px}
+.chorddiag .cd-top{position:relative;align-self:stretch;text-align:center}
 .chorddiag .cd-name{font-weight:700;font-size:15px;letter-spacing:-.2px}
+.chorddiag .cd-star{position:absolute;right:12px;top:0;color:var(--accent);font-size:15px;visibility:hidden}
+.chorddiag .cd-star.on{visibility:visible}
 .chorddiag .cd-none{font-size:13px;color:var(--muted);padding:8px 6px}
-.chorddiag svg{display:block}
-.chorddiag svg .grid{stroke:var(--line);stroke-width:1}
-.chorddiag svg .nut{fill:var(--text)}
-.chorddiag svg .dot{fill:var(--accent)}
-.chorddiag svg .barre{fill:var(--accent)}
-.chorddiag svg .mk{fill:var(--muted);font:700 11px system-ui,sans-serif}
-.chorddiag svg .lbl{fill:var(--muted);font:600 10px system-ui,sans-serif}
+.chorddiag .cd-row{display:flex;align-items:center}
+.chorddiag .cd-nav{width:44px;height:128px;display:flex;align-items:center;justify-content:center;color:var(--muted);border-radius:10px}
+.chorddiag .cd-nav:active{background:var(--panel2)}
+.chorddiag .cd-lbl{max-width:190px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chorddiag .cd-dots{display:flex;gap:6px;padding:2px 0}
+.chorddiag .cd-dots i{width:6px;height:6px;border-radius:50%;background:var(--muted);opacity:.45}
+.chorddiag .cd-dots i.on{opacity:1;background:var(--accent)}
+.chorddiag .cd-all{min-height:44px;padding:0 14px;color:var(--accent);font-weight:700;font-size:13px}
+/* desenho do acorde: vale no popover e na folha "Todas as posições" */
+.cdsvg{display:block}
+.cdsvg .grid{stroke:var(--diag-grid);stroke-width:1}
+.cdsvg .nut{fill:var(--text)}
+.cdsvg .dot{fill:var(--accent)}
+.cdsvg .barre{fill:var(--accent)}
+.cdsvg .mk{fill:var(--muted);font:700 11px system-ui,sans-serif}
+.cdsvg .lbl{fill:var(--muted);font:600 10px system-ui,sans-serif}
+#chordsheet-body{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cs-card{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--panel);
+  border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 6px}
+.cs-card.sua{border-color:var(--accent)}
+.cs-lbl{font-size:13px;color:var(--muted);text-align:center}
+.cs-use{min-height:44px;padding:0 12px;font-weight:700;font-size:13px;color:var(--accent)}
+.cs-use:disabled{color:var(--text)}
+.cs-reset{flex:0 0 auto;min-height:44px;margin-top:10px;font-weight:700;color:var(--accent)}
 /* respeita o "Reduzir movimento" do sistema: sem fade entre telas, sem slide do
    sheet, sem bounce no toque — útil no palco e p/ sensibilidade vestibular */
 /* Confirmação de saída (v0.58.2): fechar o app é ação forte demais p/ um toast discreto —
@@ -814,6 +839,14 @@ body.light .keyhint{color:#b45309}
 <!-- Diagrama de acorde (pegada) — abre ao tocar num acorde no player -->
 <div id="chorddiagbg" class="hidden"></div>
 <div id="chorddiag" class="chorddiag hidden" aria-live="polite"></div>
+<!-- Todas as posições de um acorde (abre pelo "Ver todas" do diagrama) -->
+<div class="sheetbg" id="chordsheetbg"></div>
+<div class="sheet" id="chordsheet">
+  <div class="grip"></div>
+  <h3 id="chordsheet-title">Posições</h3>
+  <div id="chordsheet-body"></div>
+  <button id="chordsheet-reset" class="cs-reset hidden">Voltar à mais comum</button>
+</div>
 
 <!-- Confirmação de saída do app (v0.58.2) -->
 <div id="exitbg" class="hidden"></div>
@@ -933,6 +966,12 @@ body.light .keyhint{color:#b45309}
     <div class="ctrl toggle"><span class="lbl">Quebrar linhas (não cortar)</span>
       <span class="grp"><button id="wrap-toggle" aria-label="Quebrar linhas longas em blocos" aria-pressed="true"></button></span>
     </div>
+    <div class="ctrl toggle"><span class="lbl">Lembrar a posição do acorde</span>
+      <span class="grp"><button id="chordpos-toggle" aria-label="Lembrar a posição do acorde que eu deixar aberta" aria-pressed="true"></button></span>
+    </div>
+    <div class="ctrl" id="chordpos-forget-row" style="display:none"><span class="lbl" id="chordpos-forget-lbl">Posições lembradas</span>
+      <span class="grp"><button id="chordpos-forget" aria-label="Esquecer as posições de acorde lembradas">Esquecer</button></span>
+    </div>
     <div class="sheetsec">Esta música</div>
     <div class="ctrl"><span class="lbl">Dar o tom</span>
       <span class="grp"><button id="p-tom" aria-label="Tocar a nota do tom atual">Tocar a nota</button></span>
@@ -974,7 +1013,7 @@ body.light .keyhint{color:#b45309}
    • Escalas/Setlists  (recência, lista, detalhe, editor, seletor, Apresentação)
    • Sheet & toast · Tema · Busca · Boot
    ========================================================================= */
-const APP_VERSION = "0.68.1";  // ← versão do app (ver CHANGELOG.md)
+const APP_VERSION = "0.69.0";  // ← versão do app (ver CHANGELOG.md)
 
 /* ---------- Música: notas e transposição ---------- */
 const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -1223,17 +1262,18 @@ function pegadaTocavel(frets){
 const FAM_SIG={"0,4,7":"maj","0,3,7":"m","0,4,7,10":"7","0,3,7,10":"m7","0,4,7,11":"maj7","0,5,7":"sus4","0,2,7":"sus2",
   "0,5,7,10":"7sus4","0,2,4,7":"add9","0,2,3,7":"madd9","0,4,7,9":"6","0,3,7,9":"m6","0,2,4,7,10":"9","0,2,3,7,10":"m9",
   "0,2,4,7,11":"maj9","0,3,6,9":"dim7","0,3,6,10":"m7b5","0,4,8":"aug","0,7":"5","0,3,5,7,10":"m7add11",
-  "0,2,4,7,9":"69","0,3,4,7,10":"7#9","0,1,4,7,10":"7b9"};
+  "0,2,4,7,9":"69","0,3,4,7,10":"7#9","0,1,4,7,10":"7b9","0,3,6":"dim"};
 function qualityFamily(suffix){ return FAM_SIG[chordIntervals(suffix).join(",")]||null; }
 const TPL={
   E:{maj:"0 2 2 1 0 0", m:"0 2 2 0 0 0", "7":"0 2 0 1 0 0", m7:"0 2 0 0 0 0", maj7:"0 2 1 1 0 0", sus4:"0 2 2 2 0 0",
      "7sus4":"0 2 0 2 0 0", "6":"0 x -1 1 0 x", m6:"0 x -1 0 0 x", "9":"0 2 0 1 0 2", m9:"0 2 0 0 0 2",
-     dim7:"0 x -1 0 -1 x", m7b5:"0 x 0 0 -1 x", aug:"0 x 2 1 1 x", "5":"0 2 2 x x x", m7add11:"0 0 0 0 0 0"},
+     dim7:"0 x -1 0 -1 x", m7b5:"0 x 0 0 -1 x", aug:"0 x 2 1 1 x", "5":"0 2 2 x x x", m7add11:"0 0 0 0 0 0",
+     dim:"0 1 2 0 x x"},
   A:{maj:"x 0 2 2 2 0", m:"x 0 2 2 1 0", "7":"x 0 2 0 2 0", m7:"x 0 2 0 1 0", maj7:"x 0 2 1 2 0", sus4:"x 0 2 2 3 0",
      sus2:"x 0 2 2 0 0", "7sus4":"x 0 2 0 3 0", add9:"x 0 -1 -3 0 x", madd9:"x 0 -2 -3 0 x", "6":"x 0 -1 -1 -2 x",
      m6:"x 0 -2 -1 -2 x", "9":"x 0 -1 0 0 0", m9:"x 0 -2 0 0 0", maj9:"x 0 -1 1 0 x", dim7:"x 0 1 -1 1 x",
      m7b5:"x 0 1 0 1 x", aug:"x 0 -1 -2 -2 x", "5":"x 0 2 2 x x", m7add11:"x 0 0 0 1 0", "69":"x 0 -1 -1 0 0",
-     "7#9":"x 0 -1 0 1 x", "7b9":"x 0 -1 0 -1 x"},
+     "7#9":"x 0 -1 0 1 x", "7b9":"x 0 -1 0 -1 x", dim:"x 0 1 2 1 x"},
   D:{add9:"x x 0 -1 -2 0", madd9:"x x 0 -2 -2 0", sus2:"x x 0 2 3 0"}
 };
 const TPL_CORDA_RAIZ={E:0, A:1, D:2};
@@ -1283,8 +1323,102 @@ function fingering(name){
   const forma=formasDoMotor(fam,rootPc)[0];
   return forma?{frets:forma.frets,name,barre:forma.barre}:null;
 }
-// desenha a grade 6×5 (SVG, tema-aware): bolinhas, x/o, pestana, número da casa-base
-function chordSvg(fg){
+
+/* ----- Várias posições por acorde (Inc. 2 do PLANO-posicoes-acorde.md) -----
+   Ordem estável: a principal (a de sempre) → curadas alternativas → simplificada de 4 cordas →
+   as demais formas do motor (até a 12ª casa) → a leitura alternativa dos símbolos sem consenso.
+   O id é a sequência de casas, então não depende da posição na lista. */
+// formas comuns que não são a principal: a aberta que o motor troca por pestana (F7M) e as sétimas,
+// que não têm simplificada (nas 4 cordas elas perdem a raiz ou põem a 7ª no baixo)
+const OPEN_ALT={
+  "F7M":[-1,-1,3,2,1,0],
+  "Bm7":[-1,2,0,2,0,2],"C#m7":[-1,4,2,1,0,0],"B7":[-1,2,1,2,0,2],
+  "Gm7":[3,-1,3,3,3,-1],"F#m7":[2,-1,2,2,2,-1],"Bb7M":[-1,1,3,2,3,-1]
+};
+let OPEN_ALT_POR_ASSINATURA=null;
+function formasAlternativasCuradas(pc,iv){
+  if(!OPEN_ALT_POR_ASSINATURA){
+    OPEN_ALT_POR_ASSINATURA={};
+    Object.keys(OPEN_ALT).forEach(n=>{ const p=parseChord(n); if(!p) return;
+      const k=assinaturaDoAcorde(p,chordIntervals(p.suffix),true);
+      (OPEN_ALT_POR_ASSINATURA[k]=OPEN_ALT_POR_ASSINATURA[k]||[]).push(OPEN_ALT[n]); });
+  }
+  return OPEN_ALT_POR_ASSINATURA[assinaturaDoAcorde(pc,iv,true)]||[];
+}
+const idDaForma=frets=>frets.map(f=>f<0?"x":f).join("-");
+function rotuloDaForma(frets,barre){
+  if(barre) return "Pestana · "+barre.fret+"ª casa";
+  const presas=frets.filter(f=>f>0);
+  if(!presas.length || frets.includes(0)) return "Aberta";
+  return Math.min(...presas)+"ª casa";
+}
+// as 4 cordas agudas da pestana: só para tríade e sus, e só se o baixo continuar sendo raiz ou quinta
+function formaSimplificada(iv,rootPc,pestana){
+  if(iv.length!==3) return null;
+  const frets=pestana.frets.map((f,i)=>i<2?-1:f);
+  if(frets.slice(2).some(f=>f<0) || !pegadaTocavel(frets)) return null;
+  const soa=new Set(frets.map((f,i)=>f<0?null:(STR_PC[i]+f)%12).filter(p=>p!=null));
+  if(iv.some(x=>x!==7 && !soa.has((rootPc+x)%12))) return null;
+  const baixo=(STR_PC[2]+frets[2])%12;
+  if(baixo!==rootPc && baixo!==(rootPc+7)%12) return null;
+  return {frets, barre:dedosDaPegada(frets).pestana};
+}
+function formaDaLeitura(pc,rootPc,iv){
+  const curada=formaCurada(pc,iv,true) || (pc.bass?formaCurada(pc,iv,false):null);
+  if(curada) return {frets:curada, barre:null};
+  const fam=FAM_SIG[iv.join(",")];
+  return fam ? formasDoMotor(fam,rootPc)[0]||null : null;
+}
+function chordPositions(name){
+  name=String(name||"").trim();
+  const principal=fingering(name); if(!principal) return [];
+  const pc=parseChord(name), rootPc=NOTE_IDX[pc.root], leituras=chordReadings(pc.suffix), iv=leituras[0].iv;
+  const lista=[], vistos=new Set();
+  const poe=(frets,barre,rotulo,ivDaForma)=>{ const id=idDaForma(frets); if(vistos.has(id)) return; vistos.add(id);
+    lista.push({id, frets, barre:barre||null, rotulo, iv:ivDaForma}); };
+  poe(principal.frets, principal.barre, rotuloDaForma(principal.frets, principal.barre), iv);
+  formasAlternativasCuradas(pc,iv).forEach(fr=>poe(fr, null, rotuloDaForma(fr, null), iv));
+  const simples=principal.barre ? formaSimplificada(iv, rootPc, principal) : null;
+  if(simples) poe(simples.frets, simples.barre, "Simplificada · 4 cordas", iv);
+  const fam=FAM_SIG[iv.join(",")];
+  (fam?formasDoMotor(fam,rootPc):[]).forEach(f=>{
+    if(Math.min(...f.frets.filter(x=>x>0))<=12) poe(f.frets, f.barre, rotuloDaForma(f.frets, f.barre), iv); });
+  leituras.slice(1).forEach(l=>{ const f=formaDaLeitura(pc,rootPc,l.iv); if(f) poe(f.frets, f.barre, l.rotulo, l.iv); });
+  return lista;
+}
+
+/* ----- Memória da posição escolhida (só neste aparelho: settings.chordPos) -----
+   Duas escolhas: a EXPLÍCITA ("Usar esta" na folha), que só muda por outro gesto explícito, e a
+   IMPLÍCITA (com o ajuste ligado), gravada quando a pessoa troca de posição e DISPENSA o diagrama
+   (fundo, voltar, Esc) — "Ver todas", girar a tela e sair do player não gravam. A chave junta
+   Bb/A# e 7M/maj7, e separa o símbolo ambíguo (C°) do explícito (Cdim7). */
+const lembrarPosicaoLigado=()=>settings.lembrarPosicao!==false;
+function memoriaDasPosicoes(){ return settings.chordPos||(settings.chordPos={}); }
+function chaveDaPosicao(nome){
+  const pc=parseChord(nome); if(!pc) return null;
+  const l=chordReadings(pc.suffix);
+  return NOTE_IDX[pc.root]+"|"+l[0].iv.join(",")+"|"+(pc.bass?NOTE_IDX[pc.bass]:"")+(l.length>1?"|ambiguo":"");
+}
+// índice da posição gravada que vale agora, ou -1; descarta a gravada que o motor não gera mais
+function posicaoGravada(nome,posicoes){
+  const chave=chaveDaPosicao(nome), memoria=memoriaDasPosicoes(), e=chave&&memoria[chave];
+  if(!e) return -1;
+  const i=posicoes.findIndex(p=>p.id===e.id);
+  if(i<0){ delete memoria[chave]; saveSettings(); return -1; }
+  return (e.explicita || lembrarPosicaoLigado()) ? i : -1;
+}
+function gravaPosicao(nome,id,explicita){ memoriaDasPosicoes()[chaveDaPosicao(nome)]={id, explicita:!!explicita, nome}; saveSettings(); }
+function esquecePosicao(nome){ delete memoriaDasPosicoes()[chaveDaPosicao(nome)]; saveSettings(); }
+function posicoesLembradasValidas(){
+  const memoria=memoriaDasPosicoes();
+  Object.keys(memoria).forEach(k=>{ const e=memoria[k];
+    if(!e||!chordPositions(e.nome).some(p=>p.id===e.id)) delete memoria[k]; });
+  saveSettings();
+  return Object.keys(memoria).length;
+}
+// desenha a grade 6×5 (SVG, tema-aware): bolinhas, x/o, pestana, número da casa-base.
+// A classe .cdsvg carrega o estilo (vale no popover e na folha "Todas as posições").
+function chordSvg(fg,descricao){
   const f=fg.frets, pos=f.filter(x=>x>0);
   const maxF=pos.length?Math.max(...pos):0, minF=pos.length?Math.min(...pos):0;
   const ROWS=5, start = maxF<=5?1:minF;
@@ -1304,29 +1438,104 @@ function chordSvg(fg){
   }
   for(let i=0;i<cols;i++){ const v=f[i];
     if(v>0 && v>=start && v<start+ROWS) p+=`<circle class="dot" cx="${X(i)}" cy="${Y(v-start)+gh/2}" r="5.5"/>`; }
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${p}</svg>`;
+  return `<svg class="cdsvg" role="img" aria-label="${esc(descricao||fg.name||"")}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${p}</svg>`;
 }
 // No celular, o toque que abre o diagrama (no pointerup) ainda gera um click sintetizado, que cai
 // no fundo recém-mostrado. Se o fundo fechasse em qualquer click, o diagrama sumia no mesmo toque
 // (bug de campo da v0.25.0 à v0.67.1). Ele só fecha se o gesto COMEÇOU nele, depois da abertura.
 let fundoDoDiagramaPressionado=false;
+// estado do popover aberto: {nome, posicoes, indice, trocou, gesto, botaoPressionado}
+let diag=null;
+const diagramaVisivel=()=>!$("#chorddiag").classList.contains("hidden");
 function hideChordDiagram(){
-  const estavaAberto=!$("#chorddiag").classList.contains("hidden");
+  const estavaAberto=diagramaVisivel();
   $("#chorddiag").classList.add("hidden"); $("#chorddiagbg").classList.add("hidden");
+  diag=null;
   if(estavaAberto) navCloseTop(top=>top.t==="diag");
 }
-function showChordDiagram(name, anchor){
-  const fg=fingering(name), box=$("#chorddiag");
-  fundoDoDiagramaPressionado=false;
-  box.innerHTML='<div class="cd-name">'+esc(name)+'</div>'+(fg?chordSvg(fg):'<div class="cd-none">sem diagrama 🙂</div>');
-  $("#chorddiagbg").classList.remove("hidden"); box.classList.remove("hidden");
-  // posiciona perto do acorde tocado, clampado na viewport (mede com o tamanho real)
+// regra 2/3 da memória: só um DISPENSAR (fundo, voltar, Esc) depois de trocar de posição grava
+function registraPosicaoImplicita(){
+  if(!diag || !diag.trocou || !lembrarPosicaoLigado()) return;
+  const chave=chaveDaPosicao(diag.nome), memoria=memoriaDasPosicoes(), e=memoria[chave];
+  if(e && e.explicita) return;
+  if(diag.indice===0){ if(e){ delete memoria[chave]; saveSettings(); } return; }
+  gravaPosicao(diag.nome, diag.posicoes[diag.indice].id, false);
+}
+function dispensaDiagrama(){ registraPosicaoImplicita(); hideChordDiagram(); }
+// perto do acorde, dentro da tela. Em tela baixa (paisagem) abre AO LADO, para não cobrir o dedo —
+// coberto, o click do próprio toque cairia num controle do popover.
+function posicionaDiagrama(box,anchor){
   box.style.left="0px"; box.style.top="0px";
-  const r=anchor.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
-  let left=r.left+r.width/2-bw/2; left=Math.max(8,Math.min(window.innerWidth-bw-8,left));
-  let top=r.bottom+8; if(top+bh>window.innerHeight-8) top=r.top-bh-8;
-  box.style.left=left+"px"; box.style.top=Math.max(8,top)+"px";
+  const r=anchor.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight, W=innerWidth, H=innerHeight, m=8;
+  let left=r.left+r.width/2-bw/2, top;
+  if(r.bottom+m+bh<=H-m) top=r.bottom+m;
+  else if(r.top-m-bh>=m) top=r.top-bh-m;
+  else { top=r.top+r.height/2-bh/2; left=(r.right+m+bw<=W-m) ? r.right+m : r.left-bw-m; }
+  box.style.left=Math.max(m,Math.min(W-bw-m,left))+"px";
+  box.style.top=Math.max(m,Math.min(H-bh-m,top))+"px";
+}
+function desenhaPosicaoDoDiagrama(){
+  const box=$("#chorddiag"), p=diag.posicoes[diag.indice], n=diag.posicoes.length;
+  const sua=posicaoGravada(diag.nome, diag.posicoes)===diag.indice;
+  box.querySelector(".cd-svg").innerHTML=chordSvg(p, diag.nome+", "+p.rotulo+", "+(diag.indice+1)+" de "+n+(sua?", sua posição":""));
+  box.querySelector(".cd-lbl").textContent=p.rotulo;
+  box.querySelector(".cd-star").classList.toggle("on", sua);
+  box.querySelectorAll(".cd-dots i").forEach((d,i)=>d.classList.toggle("on", i===diag.indice));
+}
+// trocar de posição só troca o CONTEÚDO (tamanho fixo, sem medir de novo pela âncora — com o
+// auto-scroll rodando o popover pularia) e não mexe no histórico: o voltar fecha o diagrama
+function trocaPosicao(delta){
+  if(!diag || diag.posicoes.length<2) return;
+  const n=diag.posicoes.length;
+  diag.indice=(diag.indice+delta+n)%n; diag.trocou=true;
+  desenhaPosicaoDoDiagrama();
+}
+function showChordDiagram(name, anchor){
+  const box=$("#chorddiag"), posicoes=chordPositions(name);
+  fundoDoDiagramaPressionado=false;
+  const gravada=posicaoGravada(name, posicoes);
+  diag={nome:name, posicoes, indice:Math.max(0,gravada), trocou:false, gesto:null, botaoPressionado:null};
+  const varias=posicoes.length>1;
+  box.classList.toggle("varias", varias);
+  if(!posicoes.length) box.innerHTML='<div class="cd-top"><span class="cd-name"></span></div><div class="cd-none">sem diagrama 🙂</div>';
+  else if(!varias) box.innerHTML='<div class="cd-top"><span class="cd-name"></span></div>'+chordSvg(posicoes[0], name+", "+posicoes[0].rotulo);
+  else box.innerHTML='<div class="cd-top"><span class="cd-name"></span><span class="cd-star" aria-label="Sua posição">★</span></div>'+
+    '<div class="cd-row"><button class="cd-nav cd-prev" aria-label="Posição anterior">'+icon("chevron-left")+'</button>'+
+    '<div class="cd-svg"></div><button class="cd-nav cd-next" aria-label="Próxima posição">'+icon("chevron-right")+'</button></div>'+
+    '<div class="cd-lbl"></div><div class="cd-dots" aria-hidden="true">'+posicoes.map(()=>"<i></i>").join("")+'</div>'+
+    '<button class="cd-all">Ver todas ('+posicoes.length+')</button>';
+  box.querySelector(".cd-name").textContent=name;
+  if(varias) desenhaPosicaoDoDiagrama();
+  $("#chorddiagbg").classList.remove("hidden"); box.classList.remove("hidden");
+  posicionaDiagrama(box, anchor);
   navOpen({t:"diag"});
+}
+
+/* ----- Folha "Todas as posições" ----- */
+let folhaDePosicoes=null;   // {nome, posicoes}
+function abreTodasAsPosicoes(){
+  const {nome,posicoes}=diag;
+  hideChordDiagram();       // no MESMO handler e ANTES de abrir: fecha+abre vira um replace na pilha
+  folhaDePosicoes={nome,posicoes};
+  desenhaFolhaDePosicoes();
+  openS("#chordsheetbg","#chordsheet");
+}
+function desenhaFolhaDePosicoes(){
+  const {nome,posicoes}=folhaDePosicoes, sua=posicaoGravada(nome,posicoes), corpo=$("#chordsheet-body");
+  $("#chordsheet-title").textContent="Posições de "+nome;
+  corpo.innerHTML="";
+  posicoes.forEach((p,i)=>{
+    const card=document.createElement("div");
+    card.className="cs-card"+(i===sua?" sua":"");
+    card.innerHTML=chordSvg(p, nome+", "+p.rotulo+(i===sua?", sua posição":""))+'<div class="cs-lbl"></div>';
+    card.querySelector(".cs-lbl").textContent=p.rotulo;
+    const b=document.createElement("button");
+    b.className="cs-use";
+    if(i===sua){ b.textContent="✓ Sua posição"; b.disabled=true; }
+    else { b.textContent="Usar esta"; b.onclick=()=>{ gravaPosicao(nome,p.id,true); desenhaFolhaDePosicoes(); }; }
+    card.appendChild(b); corpo.appendChild(card);
+  });
+  $("#chordsheet-reset").classList.toggle("hidden", sua<0);
 }
 
 /* Transpõe uma nota preservando o intervalo. `ctx` = {letterStep, destFlat}.
@@ -1988,7 +2197,7 @@ function paintIcons(){
    RENDERIZA a pilha de destino, que viaja inteira no history.state (sobrevive ao reload e
    dispensa adivinhar o delta). Detalhe e armadilhas em docs/planos/PLANO-botao-voltar.md. */
 const NAV_SHEETS={"#sheet":"#sheetbg","#playersheet":"#playerbg","#reposheet":"#repobg","#picksheet":"#pickbg","#pastesheet":"#pastebg",
-  "#confirmdlg":"#confirmbg"};   // a confirmação destrutiva é camada: o voltar cancela (v0.59.0)
+  "#confirmdlg":"#confirmbg","#chordsheet":"#chordsheetbg"};   // a confirmação destrutiva é camada: o voltar cancela (v0.59.0)
 let navStack=[{t:"view",id:"lib"}], navApplying=false, navPendingBack=0, navQuiet=0, navOff=false;
 // abertura SEM gesto do usuário (folha do #imp= no boot): o Chrome pula entradas criadas sem
 // interação (history manipulation intervention) e o popstate nem dispara — então não empilha.
@@ -2044,7 +2253,8 @@ function navRender(stack){
     hideExitDialog();
     const abertas=new Set(stack.filter(e=>e.t==="sheet").map(e=>e.id));
     for(const id in NAV_SHEETS) if(!abertas.has(id)&&$(id).classList.contains("show")) closeS(NAV_SHEETS[id],id);
-    if(!stack.some(e=>e.t==="diag")) hideChordDiagram();
+    // o voltar com o diagrama aberto é um DISPENSAR (grava a posição implícita, regra 2 da memória)
+    if(!stack.some(e=>e.t==="diag")){ if(diagramaVisivel()) registraPosicaoImplicita(); hideChordDiagram(); }
     if(!stack.some(e=>e.t==="full")&&$("#view-player").classList.contains("immersive")) setImmersive(false);
     let dest=null; stack.forEach(e=>{ if(e.t==="view") dest=e.id; });
     for(let i=0;i<5&&dest&&view!==dest;i++) navViewBack();
@@ -2625,6 +2835,15 @@ $("#checkkey-toggle").onclick=()=>{settings.checkKey=!settings.checkKey;saveSett
 $("#scrollbar-toggle").onclick=()=>{settings.showScrollbar=!settings.showScrollbar;saveSettings();const b=$("#scrollbar-toggle");b.classList.toggle("on",!!settings.showScrollbar);b.setAttribute("aria-pressed",String(!!settings.showScrollbar));applyScrollbar();};
 $("#halo-toggle").onclick=()=>{const on=!(settings.chordHalo!==false);settings.chordHalo=on;saveSettings();const b=$("#halo-toggle");b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));drawPlayer();};
 $("#wrap-toggle").onclick=()=>{const on=!(settings.wrapLines!==false);settings.wrapLines=on;saveSettings();const b=$("#wrap-toggle");b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));drawPlayer();};
+// memória da posição do acorde (Inc. 2): o interruptor e o "Esquecer (N)" moram no ⚙ Leitura
+function pintaAjustesDePosicao(){
+  const on=lembrarPosicaoLigado(), b=$("#chordpos-toggle"), n=posicoesLembradasValidas();
+  b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on));
+  $("#chordpos-forget-row").style.display=n?"":"none";
+  $("#chordpos-forget-lbl").textContent=n===1?"1 posição lembrada":n+" posições lembradas";
+}
+$("#chordpos-toggle").onclick=()=>{ settings.lembrarPosicao=!lembrarPosicaoLigado(); saveSettings(); pintaAjustesDePosicao(); };
+$("#chordpos-forget").onclick=()=>{ settings.chordPos={}; saveSettings(); pintaAjustesDePosicao(); toast("Posições esquecidas"); };
 function exitPlayer(){   // voltar do player — usado pelo ← normal E pelo ← da barra compacta
   stopScroll();
   setImmersive(false);  // sai da tela cheia ao deixar o player (limpa imersivo + fullscreen)
@@ -2663,7 +2882,7 @@ $("#p-savekey").onclick=()=>{
 };
 
 /* sheet ⚙ Ajustes do player (os controles mantêm os IDs e handlers de sempre) */
-function openPlayerSheet(){ openS("#playerbg","#playersheet"); }
+function openPlayerSheet(){ pintaAjustesDePosicao(); openS("#playerbg","#playersheet"); }
 function closePlayerSheet(){ closeS("#playerbg","#playersheet"); }
 $("#p-settings").onclick=openPlayerSheet;
 $("#playerbg").onclick=closePlayerSheet;
@@ -2874,8 +3093,61 @@ pbody.addEventListener("pointerup",e=>{
 pbody.addEventListener("pointercancel",e=>{ pgPtrs.delete(e.pointerId); if(pgPtrs.size<2) pinching=false; if(pgPtrs.size===0) pinchWasActive=false; });
 /* iOS Safari: previne o zoom de página da pinça (esses eventos não disparam em Android/desktop) */
 ["gesturestart","gesturechange","gestureend"].forEach(ev=>pbody.addEventListener(ev,e=>e.preventDefault()));
+/* O fundo e os botões do popover agem no POINTERUP (o dedo subiu onde desceu), não no click
+   sintetizado do toque: logo depois de um deslize rápido o navegador trata o toque seguinte como
+   "parar o arremesso" e engole o click (o popover não fechava no 1º toque fora — medido no
+   Playwright). O touchend cancela esse click por garantia: no Chromium ele não atravessa até o
+   que fica por baixo do fundo, mas nada garante isso nos outros navegadores. */
 $("#chorddiagbg").addEventListener("pointerdown",()=>{ fundoDoDiagramaPressionado=true; });
-$("#chorddiagbg").onclick=()=>{ if(fundoDoDiagramaPressionado) hideChordDiagram(); fundoDoDiagramaPressionado=false; };
+$("#chorddiagbg").addEventListener("pointerup",()=>{ if(fundoDoDiagramaPressionado) dispensaDiagrama(); fundoDoDiagramaPressionado=false; });
+$("#chorddiagbg").addEventListener("touchend",e=>e.preventDefault(),{passive:false});
+/* Popover com várias posições: setas, deslize na horizontal e ←/→ */
+const SWIPE_DIAGRAMA=40;
+(()=>{
+  const box=$("#chorddiag");
+  const acao=b=>{
+    if(b.classList.contains("cd-prev")) trocaPosicao(-1);
+    else if(b.classList.contains("cd-next")) trocaPosicao(1);
+    else if(b.classList.contains("cd-all")) abreTodasAsPosicoes();
+  };
+  box.addEventListener("dragstart",e=>e.preventDefault());
+  box.addEventListener("touchend",e=>e.preventDefault(),{passive:false});
+  box.addEventListener("pointerdown",e=>{
+    if(!diag) return;
+    diag.botaoPressionado=e.target.closest("button");
+    diag.gesto={x:e.clientX, y:e.clientY, id:e.pointerId, deslizou:false};
+  });
+  box.addEventListener("pointermove",e=>{
+    const g=diag&&diag.gesto; if(!g||g.id!==e.pointerId) return;
+    e.preventDefault();   // sem isso o navegador inicia o arrasto nativo e cancela o ponteiro no meio
+    const dx=e.clientX-g.x;
+    if(!g.deslizou && Math.abs(dx)>SWIPE_DIAGRAMA && Math.abs(dx)>Math.abs(e.clientY-g.y)){ g.deslizou=true; trocaPosicao(dx<0?1:-1); }
+  },{passive:false});
+  box.addEventListener("pointerup",e=>{
+    const g=diag&&diag.gesto; if(!g||g.id!==e.pointerId) return;
+    diag.gesto=null;
+    const b=e.target.closest("button");
+    if(!g.deslizou && b && b===diag.botaoPressionado) acao(b);
+  });
+  box.addEventListener("pointercancel",e=>{ const g=diag&&diag.gesto; if(g&&g.id===e.pointerId) diag.gesto=null; });
+  // o click só chega aqui pelo teclado (Enter/Espaço no botão focado): o do ponteiro já agiu no pointerup
+  box.addEventListener("click",e=>{ if(diag && e.detail===0){ const b=e.target.closest("button"); if(b) acao(b); } });
+  // ←/→ trocam a posição só com o popover aberto, e sem deixar a seta rolar/virar a página por baixo
+  document.addEventListener("keydown",e=>{
+    if(!diag || !diagramaVisivel()) return;
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){ e.preventDefault(); e.stopPropagation(); trocaPosicao(e.key==="ArrowRight"?1:-1); }
+    else if(e.key==="Escape"){ e.preventDefault(); dispensaDiagrama(); }
+  },true);
+  // girar a tela com o popover aberto o deixaria fora da tela e com a âncora redesenhada: fecha sem gravar
+  let larguraDaTela=innerWidth;
+  window.addEventListener("resize",()=>{
+    if(innerWidth===larguraDaTela) return;
+    larguraDaTela=innerWidth;
+    if(diagramaVisivel()) hideChordDiagram();
+  });
+})();
+$("#chordsheetbg").onclick=()=>closeS("#chordsheetbg","#chordsheet");
+$("#chordsheet-reset").onclick=()=>{ esquecePosicao(folhaDePosicoes.nome); desenhaFolhaDePosicoes(); };
 /* DESLIZAR nativo (scroll-snap) atualiza o índice quando a rolagem assenta */
 let pgScrollT=null;
 $("#p-body").addEventListener("scroll",()=>{
@@ -4151,7 +4423,7 @@ function closeS(bgSel,sheetSel){
 /* arrastar para fechar (M3): pega no grip OU no cabeçalho (h3) — nunca no corpo rolável.
    Segue o dedo 1:1 (sem transição); ao soltar, fecha se passou do limiar ou volta com mola.
    A volta/fechamento usam a transição do CSS, então já respeitam prefers-reduced-motion. */
-const SHEET_BG={sheet:"#sheetbg",playersheet:"#playerbg",reposheet:"#repobg",picksheet:"#pickbg",pastesheet:"#pastebg"};
+const SHEET_BG={sheet:"#sheetbg",playersheet:"#playerbg",reposheet:"#repobg",picksheet:"#pickbg",pastesheet:"#pastebg",chordsheet:"#chordsheetbg"};
 const SHEET_CLOSE_DY=90;
 function enableSheetDrag(sheet){
   let startY=0, dy=0, dragging=false;

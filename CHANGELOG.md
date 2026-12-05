@@ -8,6 +8,40 @@ mudança grande/incompatível. A versão atual aparece dentro do app, ao lado do
 
 ---
 
+## v0.69.0 — Várias posições por acorde, uma folha com todas e o app lembra a sua
+**Recurso (Incremento 2 do `PLANO-posicoes-acorde.md`).** O diagrama mostrava uma pegada só. Agora
+cada acorde traz as posições que um violonista de igreja usa, e o app lembra a que você prefere.
+- **As posições, nesta ordem:** a pegada de sempre (continua sendo a primeira); a forma aberta comum
+  que o app trocava por pestana (F7M `xx3210`, Bm7 `x20202`…); a **simplificada de 4 cordas** do
+  acorde com pestana (F `xx3211`, Bm `xx4432`); as outras pestanas no braço; e, nos símbolos sem
+  consenso, a outra leitura com rótulo ("Com terça (add9)" no `A2`, "Tríade" no `C°`). As sétimas não
+  ganham simplificada, porque nas 4 cordas perderiam a raiz ou poriam a sétima no baixo.
+- **No diagrama:** setas dos lados (alvos grandes), deslizar o dedo para o lado ou ←/→ no teclado
+  trocam a posição. Cada posição diz em palavras o que é ("Pestana · 2ª casa", "Simplificada · 4
+  cordas"), e as bolinhas mostram em qual você está. O popover não muda de tamanho nem de lugar ao
+  trocar. Acorde com uma forma só continua igual a antes.
+- **"Ver todas"** abre uma folha com todas as posições lado a lado, cada uma com **"Usar esta"**. O
+  voltar do celular fecha a folha e mantém a cifra, inclusive na tela cheia da Apresentação.
+- **Lembrar a posição** (desenho guiado por pesquisa de usabilidade, registrado no plano): se você
+  troca de posição e fecha o diagrama, ele reabre nela, com uma **★**. A escolha feita em "Usar esta"
+  só muda por outro "Usar esta", e não se perde porque você espiou a pegada de sempre. No ⚙ Leitura
+  há o ajuste **"Lembrar a posição do acorde"** (ligado) e **"Esquecer"**, que mostra quantas estão
+  lembradas. A escolha fica só neste aparelho: cada violonista tem a sua mão.
+- **Palco e acessibilidade:** com a tela deitada o popover abre ao lado do acorde, sem cobrir o dedo;
+  girar a tela fecha o diagrama sem gravar nada. A grade do desenho ganhou cor própria, porque o
+  contraste era de 1,31:1 e agora passa de 3:1 nos 3 temas (medido em teste). O desenho tem descrição
+  para leitor de tela, e Esc fecha o diagrama.
+- **Achado na execução:** logo depois de um deslize rápido, o navegador engolia o *click* do toque
+  seguinte e o primeiro toque fora não fechava o diagrama. O fundo e os botões agora agem quando o
+  dedo sobe, sem depender desse *click*.
+- **Testes com toque real** (eventos de toque do Chromium): o motor (a 1ª posição dos 126 acordes do
+  repertório é a de sempre; toda posição soa as notas certas e é tocável); as setas, o deslize sem o
+  navegador cancelar o gesto, o teclado no Modo Página sem virar a página, as 6 regras da memória, a
+  folha (inclusive na tela cheia e com a tela deitada), o toque fora em cima do ⚙ que não atravessa e
+  o contraste nos 3 temas. **574 verificações** (34 novas).
+
+---
+
 ## v0.68.1 — Correção: voltar morto ao sair da tela cheia pelo sistema; publicação atualizada
 **Correção (achado da validação do `PLANO-posicoes-acorde.md`, existia desde a tela cheia).**
 - **O voltar que não fazia nada.** Na Apresentação em tela cheia, com o diagrama de um acorde aberto,

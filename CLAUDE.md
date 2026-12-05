@@ -126,7 +126,7 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     Modo Página, menu de estrutura, Wake Lock, **compartilhar/receber por link**
     (`#imp=`), **contagem ao sincronizar**, **detecção/validação de tom** e a
     compatibilidade com o nome antigo.
-    Falhou = sai com código ≠ 0 e lista o que quebrou. (~540 verificações na v0.68.1.)
+    Falhou = sai com código ≠ 0 e lista o que quebrou. (~574 verificações na v0.69.0.)
 - **Manual:** abra `louvai.html` no navegador (ou no celular) e percorra o fluxo.
 
 ---
@@ -182,8 +182,8 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   da posição (ajuste + "Usar esta", só no aparelho) e o baixo do acorde com barra. Medido no repertório
   real (70 músicas). **Status: 📝 planejado e validado** (2026-12-05; 3 revisores, 26 achados
   incorporados). O pré-requisito (toque que fechava o diagrama no celular) saiu na **v0.67.2**; o
-  **Inc. 1** (leitura da cifra + diagramas do que faltava) na **v0.68.0**. Faltam o Inc. 2 (posições)
-  e o Inc. 3 (baixo).
+  **Inc. 1** (leitura da cifra + diagramas do que faltava) na **v0.68.0**; o **Inc. 2** (várias
+  posições, folha e memória) na **v0.69.0**. Falta o Inc. 3 (baixo).
 - `docs/planos/PLANO-ui.md` — polimento de UI/ícones em **ondas**, **concluído (v0.28.0→v0.36.1)**: Onda 1
   (ganhos rápidos + ícone do Backup, v0.28.0); Onda 2 (ícones SVG inline via `ICONS`/`icon()`,
   v0.29.0); Onda 3 = M2 ⚙ seções (v0.30.0) · M4 linguagem de card (v0.31.0) · M5 `#reposheet`
@@ -289,10 +289,33 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     distâncias; `x` = muda) → `formasDoMotor(fam,raiz)` (todas as colocações tocáveis, da mais baixa no
     braço). `pegadaTocavel` é o **filtro** (vão ≤ 3, ≤ 4 dedos com pestana contínua em qualquer casa,
     sem corda muda no meio exceto a 5ª acima de baixo na 6ª); `dedosDaPegada` também escolhe a pestana
-    desenhada. `fingering(nome)`: curada → motor → null ("sem diagrama"). Ao acrescentar forma
-    curada ou template, o teste confere pelas notas nas 12 raízes e pela tocabilidade.
-  - **Popover:** `chordSvg` (grade 6×5 SVG tema-aware) e
-    `showChordDiagram` (popover). Gatilho: `pointerup` no `#p-body` com `.chord` (toque parado,
+    desenhada. `fingering(nome)`: curada → motor → null ("sem diagrama"); é **pura** (não lê
+    `settings`) e é sempre a 1ª posição. Ao acrescentar forma curada ou template, o teste confere
+    pelas notas nas 12 raízes e pela tocabilidade.
+  - **Várias posições (v0.69.0):** `chordPositions(nome)` → `[{id, frets, barre, rotulo, iv}]` em ordem
+    estável: principal → `OPEN_ALT` (formas comuns que não são a principal: F7M `xx3210`, as sétimas) →
+    `formaSimplificada` (4 cordas da pestana, **só tríade/sus** com baixo na raiz ou quinta) → demais
+    `formasDoMotor` até a 12ª casa → leituras alternativas (`formaDaLeitura`). O `id` é a sequência de
+    casas (`idDaForma`); `rotuloDaForma` dá "Pestana · Nª casa"/"Aberta"/"Nª casa".
+  - **Memória da posição (v0.69.0):** `settings.chordPos[chaveDaPosicao(nome)] = {id, explicita, nome}`
+    (só no aparelho; `settings` não entra em envelope nenhum). Explícita = "Usar esta" na folha (só muda
+    por outro gesto explícito); implícita = `registraPosicaoImplicita`, chamada **só** nos caminhos de
+    dispensar (`dispensaDiagrama`: fundo e Esc; e o voltar, no `navRender`) depois de trocar de posição
+    — "Ver todas", girar a tela e `exitPlayer` usam `hideChordDiagram` direto e não gravam.
+    `posicaoGravada` aplica (implícita só com `settings.lembrarPosicao!==false`) e descarta `id` órfão.
+    No ⚙ Leitura: `#chordpos-toggle` e `#chordpos-forget` (`pintaAjustesDePosicao`, no `openPlayerSheet`).
+  - **Popover:** `chordSvg(fg, descricao)` (grade 6×5 SVG, classe `.cdsvg`, `role="img"`; grade no
+    token `--diag-grid`, ≥ 3:1) e `showChordDiagram`. Com várias posições (`.varias`, largura fixa
+    214px): `.cd-prev`/`.cd-next` (44×128), `.cd-lbl`, `.cd-dots`, `.cd-star` (posição gravada) e
+    `.cd-all` → `abreTodasAsPosicoes` (fecha o popover **antes** de abrir a folha `#chordsheet`, no mesmo
+    handler: vira replace na pilha). `trocaPosicao` só troca o conteúdo (não mede de novo). Deslize
+    (`SWIPE_DIAGRAMA`, exige `touch-action:none` no `.chorddiag`), ←/→ e Esc só com o popover aberto
+    (capture + `preventDefault`, senão a seta vira a página no Modo Página). `posicionaDiagrama` abre
+    **ao lado** do acorde em tela baixa; mudar a largura da tela fecha sem gravar.
+    ⚠️ **Fundo e botões agem no `pointerup`, não no click (v0.69.0):** logo depois de um deslize rápido
+    o navegador engole o click do toque seguinte ("parar o arremesso") e o 1º toque fora não fechava.
+    O `touchend` cancela o click sintetizado; o click do botão só vale pelo teclado (`detail===0`).
+    Gatilho: `pointerup` no `#p-body` com `.chord` (toque parado,
     prioridade sobre virar-página). No player o acorde já é a **forma com capô** (`ctxShape`).
     ⚠️ **O fundo `#chorddiagbg` só fecha se o `pointerdown` aconteceu nele (v0.67.2):** o diagrama abre
     no `pointerup`, e o *click* que o celular sintetiza depois caía no fundo recém-mostrado e o fechava no

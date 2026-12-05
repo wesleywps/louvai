@@ -967,6 +967,251 @@ ok(diagC9.nome === "C9" && diagC9.svg && !diagC9.semDiagrama, "Tocar no C9 mostr
 await page.mouse.click(10, 900);
 await page.waitForTimeout(100);
 
+// ===== v0.69.0 — várias posições: popover com troca, folha "Todas as posições" e memória =====
+const motorPos = await page.evaluate(nomes => {
+  const soa = fr => { const s = new Set(); fr.forEach((f, i) => { if (f >= 0) s.add((STR_PC[i] + f) % 12); }); return s; };
+  const principalDiferente = nomes.filter(n => { const p = chordPositions(n)[0], f = fingering(n);
+    return !p || !f || p.frets.join() !== f.frets.join(); });
+  const problemas = [], amostra = [];
+  ["C", "D", "E", "F", "G", "A", "B", "C#", "Eb", "F#", "Ab", "Bb"].forEach(r =>
+    ["", "m", "7", "m7", "7M", "4", "2", "9", "m9", "6", "°", "7(9)", "m7(b5)"].forEach(q => amostra.push(r + q)));
+  amostra.forEach(n => {
+    const ps = chordPositions(n), raiz = NOTE_IDX[parseChord(n).root];
+    if (new Set(ps.map(p => p.id)).size !== ps.length) problemas.push("id repetido em " + n);
+    ps.forEach(p => {
+      const tem = soa(p.frets), precisa = new Set(p.iv.map(x => (raiz + x) % 12));
+      const fora = [...tem].filter(x => !precisa.has(x)), faltam = p.iv.filter(x => x !== 7 && !tem.has((raiz + x) % 12));
+      if (fora.length || faltam.length || !pegadaTocavel(p.frets)) problemas.push(n + " " + p.rotulo + " " + p.id);
+    });
+  });
+  const rotulos = n => chordPositions(n).map(p => p.rotulo + "=" + p.id);
+  return { principalDiferente, problemas, bm: rotulos("Bm"), f: rotulos("F"), f7m: rotulos("F7M"), bm7: rotulos("Bm7"),
+    a2: rotulos("A2"), dim: rotulos("C°"), unica: chordPositions("G5(7M)").length,
+    setimasSemSimplificada: ["Bm7", "F7", "Gm7", "F#m7"].every(n => !chordPositions(n).some(p => p.rotulo.startsWith("Simplificada"))) };
+}, Object.keys(FOTO_REPERTORIO));
+ok(motorPos.principalDiferente.length === 0, "A 1ª posição de cada acorde do repertório é a pegada de sempre (a principal não muda)" + (motorPos.principalDiferente.length ? ": " + motorPos.principalDiferente.join(" ") : ""));
+ok(motorPos.problemas.length === 0, "Toda posição (12 raízes × 13 qualidades, inclusive as leituras alternativas) soa as notas certas e é tocável" + (motorPos.problemas.length ? ": " + motorPos.problemas.slice(0, 6).join(" | ") : ""));
+ok(motorPos.bm.includes("Simplificada · 4 cordas=x-x-4-4-3-2") && motorPos.f.includes("Simplificada · 4 cordas=x-x-3-2-1-1"),
+   "Bm e F ganham a versão simplificada de 4 cordas (xx4432, xx3211)");
+ok(motorPos.f7m.includes("Aberta=x-x-3-2-1-0") && motorPos.bm7.includes("Aberta=x-2-0-2-0-2"), "F7M e Bm7 ganham a forma aberta comum (xx3210, x20202)");
+ok(motorPos.setimasSemSimplificada, "Sétimas não ganham simplificada (nas 4 cordas perderiam a raiz ou poriam a 7ª no baixo)");
+ok(motorPos.a2.includes("Com terça (add9)=x-0-2-4-2-0") && motorPos.dim.some(s => s.startsWith("Tríade=")),
+   "Os símbolos sem consenso mostram a outra leitura, rotulada (A2 → com terça; C° → tríade)");
+ok(motorPos.unica === 1, "Acorde com uma forma só continua com uma posição só (G5(7M))");
+
+// interface: celular de verdade (toque via CDP), como na regressão da v0.67.2
+const ctxPos = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+const pagePos = await ctxPos.newPage();
+const posErros = [];
+pagePos.on("pageerror", e => posErros.push(e.message));
+await pagePos.addInitScript(() => {
+  localStorage.setItem("louvai.settings.v1", JSON.stringify({ theme: "dark", seeded: true, lastBackup: Date.now(), dirtySinceBackup: false, autoPull: false }));
+  localStorage.setItem("louvai.songs.v1", JSON.stringify([{ id: "pos", title: "Posições", artist: "A", key: "D", capo: 0, tags: [], updatedAt: 1,
+    body: "Bm  F  G5(7M)  Bm7\nletra de teste aqui\n" + Array.from({ length: 30 }, (_, i) => "G  D  Em  C\nlinha de letra " + i).join("\n") }]));
+  localStorage.setItem("louvai.escalas.v1", JSON.stringify([{ id: "pes", title: "Culto", date: "2026-12-06", team: [], items: [{ kind: "song", songId: "pos" }] }]));
+});
+await pagePos.goto(APP_URL);
+await pagePos.waitForFunction(() => typeof chordPositions === "function");
+await pagePos.locator(".songcard").first().click(); await pagePos.waitForTimeout(350);
+const cdpPos = await ctxPos.newCDPSession(pagePos);
+const tocaPos = async (x, y) => {
+  await cdpPos.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  await pagePos.waitForTimeout(60);
+  await cdpPos.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await pagePos.waitForTimeout(350);
+};
+const tocaNo = async seletor => { const b = await pagePos.locator(seletor).first().boundingBox(); await tocaPos(b.x + b.width / 2, b.y + b.height / 2); };
+const tocaAcorde = async nome => {
+  const b = await pagePos.locator("#p-body .chord").filter({ hasText: new RegExp("^" + nome.replace(/[()+]/g, "\\$&") + "$") }).first().boundingBox();
+  await tocaPos(b.x + b.width / 2, b.y + b.height / 2);
+  return b;
+};
+const tocaFundo = () => tocaPos(10, (pagePos.viewportSize().height) - 10);
+const popover = () => pagePos.evaluate(() => {
+  const b = document.getElementById("chorddiag"), r = b.getBoundingClientRect();
+  return { aberto: !b.classList.contains("hidden"), rotulo: (b.querySelector(".cd-lbl") || {}).textContent || "",
+    estrela: !!b.querySelector(".cd-star.on"), setas: b.querySelectorAll(".cd-nav").length, todas: !!b.querySelector(".cd-all"),
+    bolinhas: b.querySelectorAll(".cd-dots i").length, x: r.left, y: r.top, w: r.width, h: r.height,
+    dentro: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
+});
+const limpaMemoria = () => pagePos.evaluate(() => { settings.chordPos = {}; saveSettings(); });
+
+await tocaAcorde("Bm");
+const pop0 = await popover();
+ok(pop0.aberto && pop0.setas === 2 && pop0.todas && pop0.bolinhas === 3 && pop0.rotulo === "Pestana · 2ª casa",
+   "Tocar no Bm abre o diagrama com setas, bolinhas e 'Ver todas', começando na pegada de sempre");
+await tocaNo("#chorddiag .cd-next");
+const pop1 = await popover();
+ok(pop1.rotulo === "Simplificada · 4 cordas" && pop1.w === pop0.w && pop1.h === pop0.h && pop1.x === pop0.x && pop1.y === pop0.y && pop1.dentro,
+   "A seta troca a posição sem mudar o tamanho nem o lugar do popover, que fica dentro da tela");
+await pagePos.evaluate(() => { window.__cancelaPos = 0; document.getElementById("chorddiag").addEventListener("pointercancel", () => window.__cancelaPos++); });
+const desenho = await pagePos.locator("#chorddiag .cd-svg").boundingBox();
+await cdpPos.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: desenho.x + 90, y: desenho.y + 60 }] });
+for (let i = 1; i <= 8; i++) {
+  await cdpPos.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: desenho.x + 90 - i * 10, y: desenho.y + 60 }] });
+  await pagePos.waitForTimeout(16);
+}
+await cdpPos.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await pagePos.waitForTimeout(350);
+const pop2 = await popover();
+ok(pop2.rotulo === "Pestana · 7ª casa" && (await pagePos.evaluate(() => window.__cancelaPos)) === 0,
+   "Deslizar o dedo no diagrama troca a posição, sem o navegador cancelar o gesto");
+await tocaFundo();
+ok(!(await popover()).aberto, "Logo depois de um deslize rápido, o 1º toque fora já fecha o diagrama (nesse caso o navegador engole o click)");
+await tocaAcorde("Bm");
+const pop3 = await popover();
+ok(pop3.rotulo === "Pestana · 7ª casa" && pop3.estrela, "Trocar e dispensar lembra a posição: o Bm reabre nela, com a ★");
+await tocaNo("#chorddiag .cd-next");   // 3 posições: da 3ª volta para a 1ª
+await tocaFundo();
+await tocaAcorde("Bm");
+const pop4 = await popover();
+ok(pop4.rotulo === "Pestana · 2ª casa" && !pop4.estrela, "Fechar de novo na pegada de sempre esquece a escolha implícita");
+
+await tocaNo("#chorddiag .cd-next");
+await tocaNo("#chorddiag .cd-all");
+const folhaPos = await pagePos.evaluate(() => { const s = document.getElementById("chordsheet");
+  return { aberta: s.classList.contains("show"), cartoes: s.querySelectorAll(".cs-card").length, suas: s.querySelectorAll(".cs-card.sua").length,
+    diag: !document.getElementById("chorddiag").classList.contains("hidden"), pilha: navStack.map(e => e.t).join(">") }; });
+ok(folhaPos.aberta && folhaPos.cartoes === 3 && !folhaPos.diag && folhaPos.pilha === "view>view>sheet",
+   "'Ver todas' troca o diagrama pela folha com as 3 posições (na pilha do voltar, a folha toma o lugar do diagrama)");
+ok(folhaPos.suas === 0, "Abrir a folha não grava a posição por onde a pessoa só passou");
+await pagePos.locator("#chordsheet .cs-card").nth(2).locator(".cs-use").click(); await pagePos.waitForTimeout(150);
+const folhaEscolha = await pagePos.evaluate(() => { const c = document.querySelectorAll("#chordsheet .cs-card");
+  return { terceira: c[2].classList.contains("sua"), texto: c[2].querySelector(".cs-use").textContent,
+    voltarAComum: !document.getElementById("chordsheet-reset").classList.contains("hidden") }; });
+ok(folhaEscolha.terceira && folhaEscolha.texto === "✓ Sua posição" && folhaEscolha.voltarAComum,
+   "'Usar esta' grava a escolha: o cartão vira 'Sua posição' e aparece 'Voltar à mais comum'");
+await pagePos.goBack(); await pagePos.waitForTimeout(400);
+ok(await pagePos.evaluate(() => !document.getElementById("chordsheet").classList.contains("show") && view === "player"),
+   "O voltar fecha a folha e a cifra continua aberta");
+await tocaAcorde("Bm");
+const pop5 = await popover();
+ok(pop5.rotulo === "Pestana · 7ª casa" && pop5.estrela, "O Bm reabre na posição escolhida em 'Usar esta', com a ★");
+await tocaNo("#chorddiag .cd-next");
+await tocaFundo();
+await tocaAcorde("Bm");
+const pop6 = await popover();
+ok(pop6.rotulo === "Pestana · 7ª casa" && pop6.estrela, "A escolha explícita não se perde só porque a pessoa espiou a pegada de sempre");
+await tocaFundo();
+
+await pagePos.locator("#p-settings").click(); await pagePos.waitForTimeout(350);
+const linhaLembradas = await pagePos.evaluate(() => ({ visivel: getComputedStyle(document.getElementById("chordpos-forget-row")).display !== "none",
+  texto: document.getElementById("chordpos-forget-lbl").textContent }));
+ok(linhaLembradas.visivel && linhaLembradas.texto === "1 posição lembrada", "O ⚙ mostra quantas posições estão lembradas");
+await pagePos.locator("#chordpos-toggle").click(); await pagePos.waitForTimeout(150);
+await pagePos.goBack(); await pagePos.waitForTimeout(400);
+await tocaAcorde("F");
+await tocaNo("#chorddiag .cd-next");
+await tocaFundo();
+await tocaAcorde("F");
+const pop7 = await popover();
+ok(pop7.rotulo === "Pestana · 1ª casa" && !pop7.estrela, "Com 'Lembrar a posição' desligado, trocar e dispensar não grava");
+await tocaFundo();
+await tocaAcorde("Bm");
+const pop8 = await popover();
+ok(pop8.rotulo === "Pestana · 7ª casa" && pop8.estrela, "… e a escolha explícita continua valendo");
+await tocaFundo();
+await pagePos.locator("#p-settings").click(); await pagePos.waitForTimeout(350);
+await pagePos.locator("#chordpos-toggle").click(); await pagePos.waitForTimeout(100);
+await pagePos.locator("#chordpos-forget").click(); await pagePos.waitForTimeout(200);
+const esquecidas = await pagePos.evaluate(() => ({ n: Object.keys(settings.chordPos || {}).length, ligado: settings.lembrarPosicao !== false,
+  linha: getComputedStyle(document.getElementById("chordpos-forget-row")).display }));
+ok(esquecidas.n === 0 && esquecidas.ligado && esquecidas.linha === "none", "'Esquecer' apaga as posições lembradas (e o ajuste volta a ficar ligado)");
+await pagePos.goBack(); await pagePos.waitForTimeout(400);
+
+await pagePos.evaluate(() => { settings.chordPos = { [chaveDaPosicao("Bm")]: { id: "9-9-9-9-9-9", explicita: true, nome: "Bm" } }; saveSettings(); });
+await tocaAcorde("Bm");
+const pop9 = await popover();
+const orfas = await pagePos.evaluate(() => Object.keys(settings.chordPos).length);
+ok(pop9.rotulo === "Pestana · 2ª casa" && !pop9.estrela && orfas === 0,
+   "Posição gravada que o motor não gera mais: abre na pegada de sempre, sem ★, e a gravação é descartada");
+await tocaFundo();
+await tocaAcorde("G5(7M)");
+const pop10 = await popover();
+ok(pop10.aberto && pop10.setas === 0 && !pop10.todas, "Acorde com uma posição só abre o popover como antes (sem setas nem 'Ver todas')");
+await tocaFundo();
+await tocaAcorde("Bm");
+const engrenagem = await pagePos.locator("#p-settings").boundingBox();
+await tocaPos(engrenagem.x + engrenagem.width / 2, engrenagem.y + engrenagem.height / 2);
+const atravessou = await pagePos.evaluate(() => ({ diag: !document.getElementById("chorddiag").classList.contains("hidden"),
+  ajustes: document.getElementById("playersheet").classList.contains("show") }));
+ok(!atravessou.diag && !atravessou.ajustes, "Tocar fora em cima do ⚙ só fecha o diagrama: o toque não atravessa e não abre o Ajustes");
+
+await tocaAcorde("Bm");
+await pagePos.keyboard.press("ArrowRight"); await pagePos.waitForTimeout(150);
+const pop11 = await popover();
+await pagePos.keyboard.press("Escape"); await pagePos.waitForTimeout(350);
+const fechouNoEsc = !(await popover()).aberto;
+await tocaAcorde("Bm");
+const pop12 = await popover();
+ok(pop11.rotulo === "Simplificada · 4 cordas" && fechouNoEsc && pop12.rotulo === "Simplificada · 4 cordas",
+   "→ no teclado troca a posição; Esc fecha o diagrama e conta como dispensar (lembra)");
+await tocaFundo();
+await limpaMemoria();
+
+await pagePos.locator("#p-settings").click(); await pagePos.waitForTimeout(350);
+await pagePos.locator("#mode-page").click(); await pagePos.waitForTimeout(400);
+await pagePos.goBack(); await pagePos.waitForTimeout(400);
+await tocaAcorde("Bm");
+const antesDaSeta = await pagePos.evaluate(() => ({ pagina: curPage(), rolagem: document.getElementById("p-body").scrollLeft }));
+await pagePos.keyboard.press("ArrowRight"); await pagePos.waitForTimeout(350);
+const depoisDaSeta = await pagePos.evaluate(() => ({ pagina: curPage(), rolagem: document.getElementById("p-body").scrollLeft,
+  rotulo: document.querySelector("#chorddiag .cd-lbl").textContent }));
+ok(depoisDaSeta.rotulo === "Simplificada · 4 cordas" && depoisDaSeta.pagina === antesDaSeta.pagina && depoisDaSeta.rolagem === antesDaSeta.rolagem,
+   "No Modo Página, → troca a posição e NÃO vira a página por baixo");
+await pagePos.setViewportSize({ width: 844, height: 390 }); await pagePos.waitForTimeout(500);
+const girou = await popover();
+ok(!girou.aberto && (await pagePos.evaluate(() => Object.keys(settings.chordPos || {}).length)) === 0,
+   "Girar a tela com o diagrama aberto fecha sem gravar a troca");
+const acordeDeitado = await tocaAcorde("Bm");
+const deitado = await popover();
+const meioX = acordeDeitado.x + acordeDeitado.width / 2, meioY = acordeDeitado.y + acordeDeitado.height / 2;
+const cobreODedo = deitado.x <= meioX && meioX <= deitado.x + deitado.w && deitado.y <= meioY && meioY <= deitado.y + deitado.h;
+ok(deitado.aberto && deitado.dentro && !cobreODedo, "Com a tela deitada o popover cabe na tela e não cobre o acorde tocado");
+await tocaNo("#chorddiag .cd-all");
+const folhaDeitada = await pagePos.evaluate(() => document.getElementById("chordsheet").getBoundingClientRect().top);
+ok(folhaDeitada >= 0, "Com a tela deitada a folha 'Todas as posições' cabe, com o título visível (teto de altura)");
+await pagePos.goBack(); await pagePos.waitForTimeout(400);
+await pagePos.setViewportSize({ width: 390, height: 844 }); await pagePos.waitForTimeout(400);
+
+await pagePos.goto(APP_URL); await pagePos.waitForTimeout(300);
+await pagePos.locator("#tab-escalas").click(); await pagePos.waitForTimeout(250);
+await pagePos.locator(".escard").first().click(); await pagePos.waitForTimeout(280);
+await pagePos.locator("#es-present").click(); await pagePos.waitForTimeout(400);
+await pagePos.locator("#pv-full").click(); await pagePos.waitForTimeout(500);
+await tocaAcorde("Bm");
+await tocaNo("#chorddiag .cd-all");
+const telaCheiaFolha = await pagePos.evaluate(() => ({ folha: document.getElementById("chordsheet").classList.contains("show"),
+  imersivo: document.getElementById("view-player").classList.contains("immersive") }));
+await pagePos.goBack(); await pagePos.waitForTimeout(450);
+const telaCheiaDepois = await pagePos.evaluate(() => ({ folha: document.getElementById("chordsheet").classList.contains("show"),
+  imersivo: document.getElementById("view-player").classList.contains("immersive"), view }));
+ok(telaCheiaFolha.folha && telaCheiaFolha.imersivo && !telaCheiaDepois.folha && telaCheiaDepois.imersivo && telaCheiaDepois.view === "player",
+   "Na Apresentação em tela cheia, a folha abre por cima e o voltar a fecha mantendo a tela cheia");
+await pagePos.goBack(); await pagePos.waitForTimeout(450);
+
+await tocaAcorde("Bm");
+const contraste = await pagePos.evaluate(() => {
+  const luz = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const razao = (a, b) => { const la = luz(a), lb = luz(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+  const out = {};
+  ["dark", "light", "orange"].forEach(t => {
+    settings.theme = t; applyTheme();
+    const box = document.getElementById("chorddiag"), fundo = getComputedStyle(box).backgroundColor;
+    out[t] = { texto: razao(getComputedStyle(box.querySelector(".cd-lbl")).color, fundo),
+      estrela: razao(getComputedStyle(box.querySelector(".cd-star")).color, fundo),
+      grade: razao(getComputedStyle(box.querySelector(".cdsvg .grid")).stroke, fundo) };
+  });
+  settings.theme = "dark"; applyTheme();
+  return out;
+});
+const contrasteRuim = Object.entries(contraste).filter(([, c]) => c.texto < 4.5 || c.estrela < 3 || c.grade < 3)
+  .map(([t, c]) => t + " texto " + c.texto.toFixed(2) + " ★ " + c.estrela.toFixed(2) + " grade " + c.grade.toFixed(2));
+ok(contrasteRuim.length === 0, "Contraste medido nos 3 temas: rótulo ≥ 4,5, ★ e grade do diagrama ≥ 3" + (contrasteRuim.length ? ": " + contrasteRuim.join(" | ") : ""));
+await tocaFundo();
+ok(posErros.length === 0, "Posições: nenhum erro de JS no fluxo" + (posErros.length ? ": " + posErros.join(" | ") : ""));
+await ctxPos.close();
+
 // ===== v0.26.0 — repertório + escalas por link (pull do GitHub Pages) =====
 // "Exportar tudo" gera um snapshot louvai-full com songs E escalas
 const fullEnv = await page.evaluate(() => {
