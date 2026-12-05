@@ -797,6 +797,7 @@ const dia = await page.evaluate(() => {
     const fg = fingering(name); if (!fg) return { name, none: true };
     const pc = parseChord(name), root = NOTE_IDX[pc.root];
     const need = new Set(chordIntervals(pc.suffix).map(x => (root + x) % 12));
+    if (pc.bass) need.add(NOTE_IDX[pc.bass]);   // v0.70.0: o baixo fora do acorde (C/Bb, G/A) é nota a mais, de propósito
     const got = soundsOf(fg.frets);
     let subset = true; got.forEach(p => { if (!need.has(p)) subset = false; });
     return { name, subset, hasRoot: got.has(root) };
@@ -931,8 +932,9 @@ ok(formasV68.aceitaPadrao, "Regra de tocabilidade aceita as formas-padrão (x323
 ok(formasV68.recusa, "Regra de tocabilidade recusa corda muda no meio e vão de 4 casas");
 
 // Foto dos 126 acordes do repertório da equipe (2026-12-05) → pegada principal. Nenhum pode ficar
-// sem diagrama nem mudar de pegada sem atualizar esta foto de propósito (o Inc. 3 muda os com barra).
-const FOTO_REPERTORIO = {"A":"x02220","A/C#":"x02220","A/E":"x02220","A/F#":"x02220","A2":"x02200","A4":"x02230","A5":"x022xx","A7":"x02020","A7(11)":"x02030","A7M":"x02120","A9":"x02420","A9/C#":"x02420","Ab":"466544","Am":"x02210","Am/G":"x02210","Am7":"x02010","Am7/G":"x02010","B":"x24442","B/A":"x24442","B/D":"x24442","B/D#":"x24442","B4":"x24452","B7":"x24242","Bb":"x13331","Bb/Ab":"x13331","Bb/C":"x13331","Bb/F":"x13331","Bb7+":"x13231","Bb7M":"x13231","Bb9":"x10311","Bbm":"x13321","Bbm7":"x13121","Bm":"x24432","Bm11":"x24430","Bm7":"x24232","Bm7/A":"x24232","C":"x32010","C#":"x46664","C#m":"x46654","C#m7":"x46454","C#m7/G#":"x46454","C#m9":"x4214x","C/Bb":"x32010","C/D":"x32010","C/D#":"x32010","C/E":"032010","C/G":"332010","C4":"x33011","C7":"x32310","C7(4)":"x35363","C7/Bb":"x32310","C7M":"x32000","C9":"x32030","C9/E":"x32030","Cm":"x35543","Cm6":"x3121x","Cm7":"x35343","D":"xx0232","D/A":"xx0232","D/C":"xx0232","D/F#":"2x0232","D/G":"xx0232","D4":"xx0233","D6":"xx0202","D6/E":"xx0202","D7":"xx0212","D7(4)":"x57585","D7(9)":"x54555","D7M":"xx0222","D7M/A":"xx0222","D9":"x54230","D9/F#":"x54230","Dm":"xx0231","Dm/C":"xx0231","Dm7":"xx0211","E":"022100","E/A":"022100","E/B":"022100","E/G#":"022100","E4":"022200","E7":"020100","Eb":"x68886","Eb/G":"x68886","Em":"022000","Em/D":"022000","Em7":"020000","Em7/D":"020000","F":"133211","F#":"244322","F#5":"244xxx","F#7(11)":"242422","F#m":"244222","F#m/B":"244222","F#m/E":"244222","F#m7":"242222","F#m7(11)":"222222","F/A":"133211","F/C":"133211","F4":"133311","F7":"131211","F7M":"132211","F9":"xx3213","F9/C":"xx3213","Fm":"133111","G":"320003","G#5":"466xxx","G#m":"466444","G/A":"320003","G/B":"x20003","G/C":"320003","G/D":"320003","G/F":"320003","G11/B":"x20013","G2":"300033","G4":"3x0013","G5":"355xxx","G5(7M)":"3x4033","G6":"320000","G7":"320001","G7(9)":"353435","G7M":"320002","G9":"320203","Gm":"355333","Gm/Bb":"355333","Gm6":"3x233x","Gm7":"353333"};
+// sem diagrama nem mudar de pegada sem atualizar esta foto de propósito (a v0.70.0 atualizou os com barra:
+// agora eles tocam o baixo).
+const FOTO_REPERTORIO = {"A":"x02220","A/C#":"x42220","A/E":"002220","A/F#":"202220","A2":"x02200","A4":"x02230","A5":"x022xx","A7":"x02020","A7(11)":"x02030","A7M":"x02120","A9":"x02420","A9/C#":"x42200","Ab":"466544","Am":"x02210","Am/G":"302210","Am7":"x02010","Am7/G":"302010","B":"x24442","B/A":"x04442","B/D":"xx0442","B/D#":"x6444x","B4":"x24452","B7":"x24242","Bb":"x13331","Bb/Ab":"413331","Bb/C":"x33331","Bb/F":"113331","Bb7+":"x13231","Bb7M":"x13231","Bb9":"x10311","Bbm":"x13321","Bbm7":"x13121","Bm":"x24432","Bm11":"x24430","Bm7":"x24232","Bm7/A":"x04432","C":"x32010","C#":"x46664","C#m":"x46654","C#m7":"x46454","C#m7/G#":"442100","C#m9":"x4214x","C/Bb":"x12010","C/D":"xx0010","C/D#":"xx1010","C/E":"032010","C/G":"332010","C4":"x33011","C7":"x32310","C7(4)":"x35363","C7/Bb":"x12010","C7M":"x32000","C9":"x32030","C9/E":"032030","Cm":"x35543","Cm6":"x3121x","Cm7":"x35343","D":"xx0232","D/A":"x00232","D/C":"x30232","D/F#":"2x0232","D/G":"3x0232","D4":"xx0233","D6":"xx0202","D6/E":"0x0202","D7":"xx0212","D7(4)":"x57585","D7(9)":"x54555","D7M":"xx0222","D7M/A":"x00222","D9":"x54230","D9/F#":"2x0230","Dm":"xx0231","Dm/C":"x30231","Dm7":"xx0211","E":"022100","E/A":"x02100","E/B":"x22100","E/G#":"4x2100","E4":"022200","E7":"020100","Eb":"x68886","Eb/G":"xx5886","Em":"022000","Em/D":"xx0000","Em7":"020000","Em7/D":"xx0000","F":"133211","F#":"244322","F#5":"244xxx","F#7(11)":"242422","F#m":"244222","F#m/B":"x24222","F#m/E":"xx2222","F#m7":"242222","F#m7(11)":"222222","F/A":"x03211","F/C":"x33211","F4":"133311","F7":"131211","F7M":"132211","F9":"xx3213","F9/C":"x33213","Fm":"133111","G":"320003","G#5":"466xxx","G#m":"466444","G/A":"x00003","G/B":"x20003","G/C":"x30003","G/D":"xx0003","G/F":"xx3003","G11/B":"x20013","G2":"300033","G4":"3x0013","G5":"355xxx","G5(7M)":"3x4033","G6":"320000","G7":"320001","G7(9)":"353435","G7M":"320002","G9":"320203","Gm":"355333","Gm/Bb":"x10333","Gm6":"3x233x","Gm7":"353333"};
 const fotoAgora = await page.evaluate(nomes => Object.fromEntries(nomes.map(n => {
   const f = fingering(n); return [n, f ? f.frets.map(v => v < 0 ? "x" : v).join("") : null]; })), Object.keys(FOTO_REPERTORIO));
 const fotoDiferente = Object.keys(FOTO_REPERTORIO).filter(n => fotoAgora[n] !== FOTO_REPERTORIO[n])
@@ -1211,6 +1213,52 @@ ok(contrasteRuim.length === 0, "Contraste medido nos 3 temas: rótulo ≥ 4,5, �
 await tocaFundo();
 ok(posErros.length === 0, "Posições: nenhum erro de JS no fluxo" + (posErros.length ? ": " + posErros.join(" | ") : ""));
 await ctxPos.close();
+
+// ===== v0.70.0 — o baixo do acorde com barra (Inc. 3 do PLANO-posicoes-acorde.md) =====
+const baixo = await page.evaluate(nomes => {
+  const comBarra = nomes.filter(n => n.includes("/")), problemas = [], semBaixo = [];
+  comBarra.forEach(n => {
+    const pc = parseChord(n), raiz = NOTE_IDX[pc.root], baixoPc = NOTE_IDX[pc.bass], iv = chordIntervals(pc.suffix);
+    const ps = chordPositions(n);
+    if (!ps.length || ps[0].rotulo.includes("sem o baixo")) { semBaixo.push(n); return; }
+    if (ps[0].frets.join() !== fingering(n).frets.join()) problemas.push("principal diferente do fingering em " + n);
+    const permitido = new Set(iv.map(x => (raiz + x) % 12).concat(baixoPc));
+    ps.forEach(p => {
+      const soa = p.frets.map((f, i) => f < 0 ? null : (STR_PC[i] + f) % 12).filter(x => x != null);
+      const faltam = iv.filter(x => x !== 7 && !soa.includes((raiz + x) % 12));
+      if (alturaMaisGrave(p.frets) % 12 !== baixoPc || soa.some(x => !permitido.has(x)) || faltam.length || !pegadaTocavel(p.frets))
+        problemas.push(n + " " + p.id);
+    });
+  });
+  const curadasSemBaixo = Object.keys(OPEN).filter(n => n.includes("/") && alturaMaisGrave(OPEN[n]) % 12 !== NOTE_IDX[parseChord(n).bass]);
+  const semSolucao = chordPositions("C7M/Bb");
+  return { total: comBarra.length, problemas, semBaixo, curadasSemBaixo, eg: chordPositions("E/G#").map(p => p.id),
+    honesto: semSolucao.length > 0 && semSolucao.every(p => p.rotulo.endsWith("· sem o baixo Bb")) };
+}, Object.keys(FOTO_REPERTORIO));
+ok(baixo.curadasSemBaixo.length === 0, "Toda forma cadastrada de acorde com barra põe o baixo na corda mais grave" + (baixo.curadasSemBaixo.length ? ": " + baixo.curadasSemBaixo.join(" ") : ""));
+ok(baixo.total === 47 && baixo.semBaixo.length === 0, "Os 47 acordes com barra do repertório tocam o baixo (E/G#, A/C#, F/A…)" + (baixo.semBaixo.length ? ": faltam " + baixo.semBaixo.join(" ") : ""));
+ok(baixo.problemas.length === 0, "Em toda posição deles a nota mais grave é o baixo, as notas do acorde estão lá (contando o baixo) e a forma é tocável" + (baixo.problemas.length ? ": " + baixo.problemas.slice(0, 6).join(" | ") : ""));
+ok(baixo.eg[0] === "4-x-2-1-0-0", "E/G# abre na forma que o violonista usa: 4x2100");
+ok(baixo.honesto, "Sem forma que toque o baixo, as posições do acorde-base aparecem com o aviso 'sem o baixo'");
+await page.evaluate(() => {
+  songs.length = 0;
+  songs.push({ id: "bx", title: "Baixo", key: "E", capo: 0, tags: [], updatedAt: 1, body: "E/G#  C7M/Bb\nletra de teste" });
+  saveSongs(); openPlayer("bx");
+});
+await page.waitForTimeout(200);
+const diagramaDoAcorde = async rx => {
+  await page.locator("#p-body .chord").filter({ hasText: rx }).first().click(); await page.waitForTimeout(150);
+  const d = await page.evaluate(() => ({ nome: document.querySelector("#chorddiag .cd-name").textContent,
+    rotulo: (document.querySelector("#chorddiag .cd-lbl") || {}).textContent || "",
+    descricao: document.querySelector("#chorddiag .cdsvg").getAttribute("aria-label") }));
+  await page.mouse.click(10, 900); await page.waitForTimeout(150);
+  return d;
+};
+const diagEG = await diagramaDoAcorde(/^E\/G#$/);
+ok(diagEG.nome === "E/G#" && diagEG.rotulo === "Aberta" && diagEG.descricao.startsWith("E/G#, Aberta, 1 de"),
+   "Tocar no E/G# abre o diagrama já com o baixo (a forma aberta, 1ª de várias)");
+const diagSemBaixo = await diagramaDoAcorde(/^C7M\/Bb$/);
+ok(diagSemBaixo.rotulo.endsWith("· sem o baixo Bb"), "Tocar num acorde sem forma com o baixo mostra o aviso 'sem o baixo' no próprio diagrama");
 
 // ===== v0.26.0 — repertório + escalas por link (pull do GitHub Pages) =====
 // "Exportar tudo" gera um snapshot louvai-full com songs E escalas

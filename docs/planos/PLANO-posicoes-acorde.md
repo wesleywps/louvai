@@ -3,7 +3,7 @@
 > **Como retomar:** abra o Claude Code nesta pasta e peça *"vamos executar o PLANO-posicoes-acorde.md"*
 > (ou *"vamos pro Incremento 1 das posições"*).
 >
-> **Status: 📝 PLANEJADO e VALIDADO** _(app na v0.67.1, 2026-12-05)._ O desenho passou por validação
+> **Status: ✅ CONCLUÍDO (v0.67.2→v0.70.0)** _(planejado com o app na v0.67.1, 2026-12-05)._ O desenho passou por validação
 > adversarial com 3 revisores (teoria e pegadas · interface e navegação · regressão), que rodaram
 > protótipos no app e o repertório real. Foram **26 achados, 5 bloqueantes**; todos já entram
 > corrigidos neste texto (ver "O que a validação mudou").
@@ -17,6 +17,10 @@
 > → outras pestanas → leitura alternativa), popover com setas/deslize/teclado, folha "Todas as
 > posições" e memória com as 6 regras do 2.4 (574 verificações, 34 novas, todas com toque real).
 > Lições no fim do Incremento 2.
+> **Inc. 3 — v0.70.0 ✅:** 19 formas com barra cadastradas + `formasComBaixo` (busca local em volta das
+> posições). Os **47 acordes com barra do repertório (692 ocorrências) tocam o baixo**, em todas as
+> posições; o aviso "sem o baixo" fica para casos raros (`C7M/Bb`). 42 pegadas da foto do repertório
+> mudaram de propósito (581 verificações, 7 novas). Lições no fim do Incremento 3.
 >
 > **Decisões do dono (2026-12-05):**
 > 1. Trocar de posição **dentro do popover** e **também** abrir todas numa **folha**.
@@ -406,7 +410,7 @@ pilha voltar até ele.
 
 ---
 
-# Incremento 3 — o baixo do acorde com barra (v0.70.0)
+# Incremento 3 — o baixo do acorde com barra (v0.70.0) ✅
 
 ## 3.1 Curadas (conferidas por nota)
 - `A/C# x42220` · `E/G# 4x2100` · `F/A x03211` · `B/D# x6444x`
@@ -427,6 +431,23 @@ próprio baixo é a terça (`A9/C#` só saía na 9ª casa). Regras corrigidas:
 ## 3.3 Quando não dá
 Se nenhuma posição for tocável com o baixo, o app mostra o acorde-base com **"sem o baixo G#"** no
 rótulo. Nunca a forma calada como se estivesse certa.
+
+## O que a execução do Inc. 3 ensinou
+- **"Mais grave" é pela altura do som, não pela corda.** Uma nota presa numa corda mais aguda pode
+  soar abaixo do baixo posto numa corda grave na casa alta. Por isso o teste usa a altura de cada corda
+  (`ALTURA_SOLTA`, em MIDI), e não "a corda mais grave tocada".
+- **Calar a 1ª corda tem de ser plano B.** Como variante livre, ela ganhava na ordenação ("menos
+  casas"): o G/D saía `xx000x`, só com 3 cordas, e o G/F `12000x`. Agora ela só entra quando a forma
+  inteira não cabe na mão (o B/D# `x6444x`).
+- **Baixo solto com a mão lá em cima soa certo, mas ninguém toca.** Formas como `x0-10-10-10-8` (F/A)
+  passavam em todas as regras e poluíam a lista com o rótulo "Aberta". Foram descartadas, e o "Aberta"
+  passou a valer só para forma com corda solta até a 5ª casa.
+- **O teste antigo assumia só notas do acorde.** O teste da v0.25.0 recusava o C/Bb porque o Si bemol
+  não é nota de Dó maior. Mas o baixo fora do acorde é a razão de ser do símbolo: o teste passou a
+  admiti-lo.
+- **A busca local deu conta do repertório inteiro.** Das 47 com barra, 23 vêm de formas cadastradas e
+  24 da busca, todas com o baixo. A busca genérica em todo o braço, que ficou fora do escopo, não fez
+  falta.
 
 ---
 

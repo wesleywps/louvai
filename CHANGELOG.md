@@ -8,6 +8,37 @@ mudança grande/incompatível. A versão atual aparece dentro do app, ao lado do
 
 ---
 
+## v0.70.0 — O diagrama do acorde com barra toca o baixo (E/G#, A/C#, F/A…)
+**Recurso (Incremento 3, que encerra o `PLANO-posicoes-acorde.md`).** O diagrama de um acorde com
+barra mostrava a forma do acorde sem o baixo: o E/G# saía como Mi aberto, com Mi no baixo, e não Sol
+sustenido. São **692 ocorrências no repertório (47 acordes diferentes)**, e agora **todas tocam o
+baixo**.
+- **Formas cadastradas** dos mais tocados, conferidas por nota e com o baixo na corda mais grave:
+  `E/G# 4x2100`, `A/C# x42220`, `F/A x03211`, `B/D# x6444x`, `C/Bb x12010`, `D/A x00232`,
+  `G/A x00003`, `D9/F# 2x0230`, `A9/C# x42200`, `Gm/Bb x10333` e outros (19 novas, além das 5 que
+  já existiam).
+- **Os demais ganham o baixo por busca**, em volta de cada posição do acorde-base. O baixo vai numa
+  das três cordas graves e as de baixo dele ficam abafadas. Quando o baixo já é a terça ou a sétima,
+  a parte de cima pode vir da tríade ou do sus2. A forma só entra se a **nota mais grave for mesmo o
+  baixo** (pela altura do som, não pela corda), se tiver as notas que dão nome ao acorde (contando o
+  baixo) e se passar na regra de tocabilidade. Exemplos: `G/D xx0003`, `B/A x04442`,
+  `C#m7/G# 442100`, `Am/G 302210`.
+- **Quando não dá, o diagrama diz.** Se nenhuma forma tocável põe o baixo embaixo (acontece em acordes
+  raros como `C7M/Bb`), aparecem as posições do acorde-base com o aviso **"· sem o baixo Bb"**, nunca a
+  forma sem o baixo como se estivesse certa.
+- **Ajustes de qualidade:**
+  - abafar a 1ª corda só quando a forma inteira não cabe na mão: como opção livre, o G/D saía só com
+    3 cordas;
+  - descartadas as formas com o baixo em corda solta e a mão acima da 7ª casa;
+  - o rótulo "Aberta" passou a valer só para forma com corda solta até a 5ª casa.
+- **Testes:** todas as formas cadastradas com barra põem o baixo embaixo; os 47 acordes com barra do
+  repertório tocam o baixo em **todas** as posições; o E/G# abre em `4x2100`; o aviso "sem o baixo"
+  aparece quando não há solução; e o toque no E/G# e no `C7M/Bb` abre o diagrama certo. A foto do
+  repertório foi atualizada de propósito nas 42 pegadas com barra que mudaram. **581 verificações**
+  (7 novas).
+
+---
+
 ## v0.69.0 — Várias posições por acorde, uma folha com todas e o app lembra a sua
 **Recurso (Incremento 2 do `PLANO-posicoes-acorde.md`).** O diagrama mostrava uma pegada só. Agora
 cada acorde traz as posições que um violonista de igreja usa, e o app lembra a que você prefere.

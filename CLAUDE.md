@@ -126,7 +126,7 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     Modo Página, menu de estrutura, Wake Lock, **compartilhar/receber por link**
     (`#imp=`), **contagem ao sincronizar**, **detecção/validação de tom** e a
     compatibilidade com o nome antigo.
-    Falhou = sai com código ≠ 0 e lista o que quebrou. (~574 verificações na v0.69.0.)
+    Falhou = sai com código ≠ 0 e lista o que quebrou. (~581 verificações na v0.70.0.)
 - **Manual:** abra `louvai.html` no navegador (ou no celular) e percorra o fluxo.
 
 ---
@@ -180,10 +180,10 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   de leitura da cifra pesquisada (nona sem 7ª escrita = adicionada, `4` = sus4, `7+` = 7M; ambíguos
   viram posição alternativa rotulada), várias posições no popover + folha "Todas as posições", memória
   da posição (ajuste + "Usar esta", só no aparelho) e o baixo do acorde com barra. Medido no repertório
-  real (70 músicas). **Status: 📝 planejado e validado** (2026-12-05; 3 revisores, 26 achados
-  incorporados). O pré-requisito (toque que fechava o diagrama no celular) saiu na **v0.67.2**; o
-  **Inc. 1** (leitura da cifra + diagramas do que faltava) na **v0.68.0**; o **Inc. 2** (várias
-  posições, folha e memória) na **v0.69.0**. Falta o Inc. 3 (baixo).
+  real (70 músicas). **Status: ✅ concluído (v0.67.2→v0.70.0)**, validado antes de codar (3 revisores,
+  26 achados incorporados): pré-requisito na **v0.67.2** (toque que fechava o diagrama no celular),
+  **Inc. 1** na **v0.68.0** (leitura da cifra), **Inc. 2** na **v0.69.0** (posições, folha e memória) e
+  **Inc. 3** na **v0.70.0** (baixo do acorde com barra).
 - `docs/planos/PLANO-ui.md` — polimento de UI/ícones em **ondas**, **concluído (v0.28.0→v0.36.1)**: Onda 1
   (ganhos rápidos + ícone do Backup, v0.28.0); Onda 2 (ícones SVG inline via `ICONS`/`icon()`,
   v0.29.0); Onda 3 = M2 ⚙ seções (v0.30.0) · M4 linguagem de card (v0.31.0) · M5 `#reposheet`
@@ -297,6 +297,14 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     `formaSimplificada` (4 cordas da pestana, **só tríade/sus** com baixo na raiz ou quinta) → demais
     `formasDoMotor` até a 12ª casa → leituras alternativas (`formaDaLeitura`). O `id` é a sequência de
     casas (`idDaForma`); `rotuloDaForma` dá "Pestana · Nª casa"/"Aberta"/"Nª casa".
+  - **Baixo do acorde com barra (v0.70.0):** `OPEN` traz os com barra mais tocados (baixo na corda mais
+    grave); os demais vêm de `formasComBaixo(pc,iv,raiz)`: em volta das posições do acorde-base (e da
+    tríade/sus2, para quando o baixo já é a terça ou a 7ª), põe o baixo numa das 3 cordas graves e cala
+    as de baixo. Aceita só se a **nota mais grave pela altura** (`alturaMaisGrave`, MIDI das cordas em
+    `ALTURA_SOLTA`) for o baixo, se as notas que dão nome estiverem lá **contando o baixo** e se passar
+    no `pegadaTocavel`. Calar a 1ª corda é plano B (só se a forma inteira não couber); baixo em corda
+    solta com a mão acima da 7ª casa é descartado. Sem solução, `chordPositions` devolve as posições do
+    acorde-base com **"· sem o baixo X"** no rótulo (e o `fingering` cai na forma-base).
   - **Memória da posição (v0.69.0):** `settings.chordPos[chaveDaPosicao(nome)] = {id, explicita, nome}`
     (só no aparelho; `settings` não entra em envelope nenhum). Explícita = "Usar esta" na folha (só muda
     por outro gesto explícito); implícita = `registraPosicaoImplicita`, chamada **só** nos caminhos de
@@ -669,8 +677,12 @@ cifra/escala **deslizando o card** (v0.59.0) com **lápides** que propagam a exc
 redundante e folha do Repertório na ordem de uso (v0.63.0); **puxar a lista para atualizar** e
 auto-sync **ligado por padrão** (v0.64.0); **"usar as da nuvem"** no conflito de título (v0.65.0);
 **"substituir tudo pelo da nuvem"** p/ aparelhos divergentes (v0.66.0); e o **aviso do que a equipe
-ainda não tem** — publicar ou enviar ao líder (v0.67.0–v0.67.1). *Follow-up de campo aberto:* salvar
-o tom **na escala** (`it.key`), o gesto do ensaio.
+ainda não tem** — publicar ou enviar ao líder (v0.67.0–v0.67.1).
+**Frente "diagramas de acorde" (v0.67.2–v0.70.0, `PLANO-posicoes-acorde.md`):** o diagrama que fechava
+no mesmo toque no celular (v0.67.2); a **leitura da cifra brasileira** e diagrama para todo acorde do
+repertório (v0.68.0); voltar morto na tela cheia + deploy em Node 24 (v0.68.1); **várias posições**,
+folha "Todas as posições" e **memória da posição** (v0.69.0); e o **baixo do acorde com barra**
+(v0.70.0). *Follow-up de campo aberto:* salvar o tom **na escala** (`it.key`), o gesto do ensaio.
 Ver os `PLANO-*.md`.
 Ver `ROTEIRO-louvai.md` (seções 4 e 5). **Próximo passo imediato:**
 1. ✅ **Validação visual no celular** (dark/light) — **concluída (2026-06-26)**; o app está **em teste de

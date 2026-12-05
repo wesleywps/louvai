@@ -2,7 +2,7 @@
 
 App de cifras **offline-first** para ministério de música de igreja. Documento de
 acompanhamento: liga o que já foi construído (ver `CHANGELOG.md`) ao que vem a
-seguir. Atualizado até a **v0.69.0**.
+seguir. Atualizado até a **v0.70.0**.
 
 > **Nome:** o projeto nasceu como **Levita** e foi renomeado para **Louvai** na
 > v0.9.0 — "louvai" é convite a todos adorarem, sem remeter a uma classe
@@ -169,6 +169,8 @@ instalação complexa.
 
 | **v0.69.0** | recurso | **Várias posições por acorde** (Inc. 2 do `PLANO-posicoes-acorde.md`): setas, deslize e teclado no diagrama, com rótulo de cada posição (simplificada de 4 cordas no F/Bm, forma aberta do F7M, outra leitura do A2/C°); folha **"Todas as posições"** com "Usar esta"; e o app **lembra a posição** escolhida (★, ajuste e "Esquecer" no ⚙, só no aparelho). Popover ao lado do acorde na tela deitada, grade com contraste ≥ 3:1. Fundo e botões agem quando o dedo sobe (o click era engolido depois de um deslize rápido). |
 
+| **v0.70.0** | recurso | **O acorde com barra toca o baixo** (Inc. 3, encerra o `PLANO-posicoes-acorde.md`): formas cadastradas dos mais tocados (`E/G# 4x2100`, `A/C# x42220`, `F/A x03211`…) e busca do baixo em volta de cada posição para os demais. Os 47 acordes com barra do repertório (692 ocorrências) tocam o baixo; quando não há forma possível, o diagrama avisa "sem o baixo". |
+
 > O detalhamento de cada versão está em `CHANGELOG.md`.
 
 ---
@@ -273,12 +275,13 @@ Backlog organizado por tema. A **ordem sugerida** está logo abaixo.
   *(entregue na v0.17.0 — transposição que preserva o intervalo; botão ♯/♭ removido)*
 - [x] **Diagramas de acorde** (pegada) ao tocar no acorde. *(entregue na v0.25.0 — híbrido
   curado + motor de pestanas; capo-aware; validado por notas — ver `PLANO-diagramas-acorde.md`)*
-  - [ ] *Evoluções:* **posições, leitura e baixo** — `PLANO-posicoes-acorde.md` (validado em
-    2026-12-05). ✅ Pré-requisito (v0.67.2): o diagrama fechava no mesmo toque no celular.
-    ✅ **Inc. 1 (v0.68.0):** ler a cifra como a cifra brasileira escreve (nona adicionada, `4` = sus4,
-    `7+` = 7M…) e desenhar o que faltava — todo acorde do repertório tem pegada. ✅ **Inc. 2
-    (v0.69.0):** várias posições no popover + folha "Todas as posições" + lembrar a escolha. ⬜ Inc. 3:
-    o baixo do acorde com barra. Cavaco/ukulele seguem fora.
+  - [x] *Evoluções:* **posições, leitura e baixo** — `PLANO-posicoes-acorde.md` (validado em
+    2026-12-05), **concluído (v0.67.2→v0.70.0)**. ✅ Pré-requisito (v0.67.2): o diagrama fechava no
+    mesmo toque no celular. ✅ **Inc. 1 (v0.68.0):** ler a cifra como a cifra brasileira escreve (nona
+    adicionada, `4` = sus4, `7+` = 7M…) e desenhar o que faltava — todo acorde do repertório tem pegada.
+    ✅ **Inc. 2 (v0.69.0):** várias posições no popover + folha "Todas as posições" + lembrar a escolha.
+    ✅ **Inc. 3 (v0.70.0):** o baixo do acorde com barra (os 47 do repertório tocam o baixo).
+  - [ ] *Ainda em aberto:* cavaco/ukulele e afinações alternativas.
 - [ ] **Resolver o modelo de capotraste** (cifra do Cifra Club já vem nas formas com capo).
 
 ### Tema D — Repertório e escalas
@@ -395,4 +398,4 @@ Backlog organizado por tema. A **ordem sugerida** está logo abaixo.
 O ritual de versão é o mesmo nos dois: CHANGELOG → `APP_VERSION` → commit + tag →
 sincronizar o `index.html` (distribuição pelo GitHub Pages).
 
-*Última atualização deste roteiro: v0.69.0.*
+*Última atualização deste roteiro: v0.70.0.*

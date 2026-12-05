@@ -1013,7 +1013,7 @@ body.light .keyhint{color:#b45309}
    • Escalas/Setlists  (recência, lista, detalhe, editor, seletor, Apresentação)
    • Sheet & toast · Tema · Busca · Boot
    ========================================================================= */
-const APP_VERSION = "0.69.0";  // ← versão do app (ver CHANGELOG.md)
+const APP_VERSION = "0.70.0";  // ← versão do app (ver CHANGELOG.md)
 
 /* ---------- Música: notas e transposição ---------- */
 const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -1111,7 +1111,13 @@ const OPEN={
   // v0.68.0 — formas abertas do repertório que o motor não acha sozinho (conferidas por nota)
   "A9":[-1,0,2,4,2,0],"G9":[3,2,0,2,0,3],"F9":[-1,-1,3,2,1,3],"Bb9":[-1,1,0,3,1,1],"E9":[0,2,4,1,0,0],"D9":[-1,5,4,2,3,0],
   "G4":[3,-1,0,0,1,3],"Csus4":[-1,3,3,0,1,1],"G2":[3,0,0,0,3,3],"G5(7M)":[3,-1,4,0,3,3],
-  "D6":[-1,-1,0,2,0,2],"G6":[3,2,0,0,0,0],"G11/B":[-1,2,0,0,1,3],"Bm11":[-1,2,4,4,3,0]
+  "D6":[-1,-1,0,2,0,2],"G6":[3,2,0,0,0,0],"G11/B":[-1,2,0,0,1,3],"Bm11":[-1,2,4,4,3,0],
+  // v0.70.0 — acordes com barra mais tocados no repertório, com o BAIXO na corda mais grave (conferidos por nota)
+  "A/C#":[-1,4,2,2,2,0],"E/G#":[4,-1,2,1,0,0],"F/A":[-1,0,3,2,1,1],"B/D#":[-1,6,4,4,4,-1],
+  "C/Bb":[-1,1,2,0,1,0],"D/A":[-1,0,0,2,3,2],"G/A":[-1,0,0,0,0,3],"F/C":[-1,3,3,2,1,1],"D7M/A":[-1,0,0,2,2,2],
+  "F9/C":[-1,3,3,2,1,3],"C9/E":[0,3,2,0,3,0],"D9/F#":[2,-1,0,2,3,0],"A9/C#":[-1,4,2,2,0,0],
+  "E/A":[-1,0,2,1,0,0],"Em/D":[-1,-1,0,0,0,0],"C/D":[-1,-1,0,0,1,0],"G/C":[-1,3,0,0,0,3],"Bm7/A":[-1,0,4,4,3,2],
+  "Gm/Bb":[-1,1,0,3,3,3]
 };
 
 /* ----- Leitura da cifra: sufixo → intervalos (tabela pesquisada em PLANO-posicoes-acorde.md) -----
@@ -1311,14 +1317,21 @@ function formaCurada(pc,iv,comBaixo){
   }
   return OPEN_POR_ASSINATURA[assinaturaDoAcorde(pc,iv,comBaixo)]||null;
 }
-// pegada principal de um acorde: curada (com o baixo; senão a forma-base curada) → motor → null
+// pegada principal de um acorde: curada → (com barra: forma que toca o baixo → forma-base curada)
+// → motor → null. Sem forma que toque o baixo, a de baixo é a do acorde-base ("sem o baixo")
 function fingering(name){
   name=String(name||"").trim();
   const pc=parseChord(name); if(!pc) return null;
   const rootPc=NOTE_IDX[pc.root]; if(rootPc==null) return null;
   const iv=chordIntervals(pc.suffix);
-  const curada=formaCurada(pc,iv,true) || (pc.bass?formaCurada(pc,iv,false):null);
+  const curada=formaCurada(pc,iv,true);
   if(curada) return {frets:curada,name,barre:null};
+  if(pc.bass){
+    const comBaixo=formasComBaixo(pc,iv,rootPc)[0];
+    if(comBaixo) return {frets:comBaixo.frets,name,barre:comBaixo.barre};
+    const base=formaCurada(pc,iv,false);
+    if(base) return {frets:base,name,barre:null};
+  }
   const fam=FAM_SIG[iv.join(",")]; if(!fam) return null;
   const forma=formasDoMotor(fam,rootPc)[0];
   return forma?{frets:forma.frets,name,barre:forma.barre}:null;
@@ -1349,7 +1362,7 @@ const idDaForma=frets=>frets.map(f=>f<0?"x":f).join("-");
 function rotuloDaForma(frets,barre){
   if(barre) return "Pestana · "+barre.fret+"ª casa";
   const presas=frets.filter(f=>f>0);
-  if(!presas.length || frets.includes(0)) return "Aberta";
+  if(!presas.length || (frets.includes(0) && Math.max(...presas)<=5)) return "Aberta";
   return Math.min(...presas)+"ª casa";
 }
 // as 4 cordas agudas da pestana: só para tríade e sus, e só se o baixo continuar sendo raiz ou quinta
@@ -1376,6 +1389,14 @@ function chordPositions(name){
   const lista=[], vistos=new Set();
   const poe=(frets,barre,rotulo,ivDaForma)=>{ const id=idDaForma(frets); if(vistos.has(id)) return; vistos.add(id);
     lista.push({id, frets, barre:barre||null, rotulo, iv:ivDaForma}); };
+  if(pc.bass){
+    // sem forma que toque o baixo, mostra as do acorde-base e DIZ isso — nunca a forma calada como certa
+    if(alturaMaisGrave(principal.frets)%12!==NOTE_IDX[pc.bass])
+      return chordPositions(pc.root+pc.suffix).map(p=>Object.assign({},p,{rotulo:p.rotulo+" · sem o baixo "+pc.bass}));
+    poe(principal.frets, principal.barre, rotuloDaForma(principal.frets, principal.barre), iv);
+    formasComBaixo(pc,iv,rootPc).forEach(f=>poe(f.frets, f.barre, rotuloDaForma(f.frets, f.barre), iv));
+    return lista;
+  }
   poe(principal.frets, principal.barre, rotuloDaForma(principal.frets, principal.barre), iv);
   formasAlternativasCuradas(pc,iv).forEach(fr=>poe(fr, null, rotuloDaForma(fr, null), iv));
   const simples=principal.barre ? formaSimplificada(iv, rootPc, principal) : null;
@@ -1385,6 +1406,54 @@ function chordPositions(name){
     if(Math.min(...f.frets.filter(x=>x>0))<=12) poe(f.frets, f.barre, rotuloDaForma(f.frets, f.barre), iv); });
   leituras.slice(1).forEach(l=>{ const f=formaDaLeitura(pc,rootPc,l.iv); if(f) poe(f.frets, f.barre, l.rotulo, l.iv); });
   return lista;
+}
+
+/* ----- O baixo do acorde com barra (Inc. 3 do PLANO-posicoes-acorde.md) ----- */
+const ALTURA_SOLTA=[40,45,50,55,59,64];   // altura (MIDI) das cordas soltas, 6ª→1ª
+function alturaMaisGrave(frets){ let menor=Infinity; frets.forEach((f,i)=>{ if(f>=0) menor=Math.min(menor,ALTURA_SOLTA[i]+f); }); return menor; }
+function formasPorIntervalos(pc,rootPc,iv){
+  const base={root:pc.root,bass:null}, out=[];
+  const curada=formaCurada(base,iv,false); if(curada) out.push(curada);
+  formasAlternativasCuradas(base,iv).forEach(f=>out.push(f));
+  const fam=FAM_SIG[iv.join(",")]; if(fam) formasDoMotor(fam,rootPc).forEach(f=>out.push(f.frets));
+  return out;
+}
+// Formas que TOCAM o baixo, montadas em volta das posições do acorde-base: o baixo vai numa das 3
+// cordas graves e as de baixo dele calam. Quando o baixo já é a terça ou a 7ª, a parte de cima pode vir
+// da tríade ou do sus2 — por isso raiz, terça, 7ª e extensão são cobradas CONTANDO o baixo. O baixo fora
+// do acorde (C/Bb, G/A) é nota a mais, e é permitido. Da mais baixa no braço para a mais alta.
+function formasComBaixo(pc,iv,rootPc){
+  const bassPc=NOTE_IDX[pc.bass];
+  const precisa=iv.filter(x=>x!==7).map(x=>(rootPc+x)%12);
+  const permitido=new Set(iv.map(x=>(rootPc+x)%12).concat(bassPc));
+  const semTerca=!iv.includes(3)&&!iv.includes(4);
+  const triade=iv.filter(x=>[0,3,4,6,7,8].includes(x)||(semTerca&&(x===2||x===5)));
+  const bases=chordPositions(pc.root+pc.suffix).map(p=>p.frets)
+    .concat(formasPorIntervalos(pc,rootPc,triade))
+    .concat(iv.includes(2)?formasPorIntervalos(pc,rootPc,[0,2,7]):[]);
+  const out=[], vistos=new Set();
+  const aceita=v=>{
+    // baixo em corda solta com a mão lá em cima (x0-10-10-10-8) soa certo, mas ninguém toca assim
+    if(v.includes(0) && Math.max(...v)>7) return false;
+    const soa=v.map((f,i)=>f<0?null:(STR_PC[i]+f)%12).filter(p=>p!=null);
+    if(soa.some(p=>!permitido.has(p)) || precisa.some(p=>!soa.includes(p))) return false;
+    if(alturaMaisGrave(v)%12!==bassPc || !pegadaTocavel(v)) return false;
+    const id=idDaForma(v); if(vistos.has(id)) return true; vistos.add(id);
+    const d=dedosDaPegada(v);
+    out.push({frets:v, barre:v.filter(f=>f>0).length>4?d.pestana:null, dedos:d.dedos});
+    return true;
+  };
+  bases.forEach(base=>{
+    for(let corda=0;corda<3;corda++) for(let casa=0;casa<=12;casa++){
+      if((STR_PC[corda]+casa)%12!==bassPc) continue;
+      const fr=base.map((f,i)=>i<corda?-1:i===corda?casa:f);
+      // calar a 1ª corda é o plano B, só quando a forma inteira não cabe na mão (B/D# x6444x);
+      // como opção livre, ela ganhava por "menos casas" e o G/D saía só com 3 cordas
+      if(!aceita(fr) && fr[5]>=0) aceita(fr.slice(0,5).concat(-1));
+    }
+  });
+  const alto=fr=>Math.max(0,...fr.filter(f=>f>0)), cordas=fr=>fr.filter(f=>f>=0).length;
+  return out.sort((a,b)=>alto(a.frets)-alto(b.frets) || a.dedos-b.dedos || cordas(b.frets)-cordas(a.frets));
 }
 
 /* ----- Memória da posição escolhida (só neste aparelho: settings.chordPos) -----
