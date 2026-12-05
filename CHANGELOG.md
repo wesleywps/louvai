@@ -8,6 +8,39 @@ mudança grande/incompatível. A versão atual aparece dentro do app, ao lado do
 
 ---
 
+## v0.68.0 — O diagrama lê a cifra brasileira — e todo acorde do repertório tem pegada
+**Recurso + correção (Incremento 1 do `PLANO-posicoes-acorde.md`).** Medido no repertório da equipe
+(70 músicas, 6.014 acordes): **566 ocorrências não tinham diagrama** (quase todas `C9`, `D9`, `A9`…)
+e **~245 mostravam o diagrama de outro acorde** (o `G4` aparecia como Sol maior, o `A2` como Lá maior).
+Agora **os 126 acordes do repertório têm pegada**, e a pegada certa.
+- **O símbolo é lido como a cifra brasileira escreve** (tabela pesquisada e registrada no plano):
+  - **nona sem sétima escrita é nona adicionada:** `C9` = `Cadd9`. A equipe escreve `7(9)` quando quer
+    a sétima (25 músicas com `X9`, 2 com `7(9)`);
+  - **`4` é suspenso** (`G4` → `3x0013`, `D4` → `xx0233`), `7(4)` é sétima suspensa, `2` é `sus2`;
+  - **`7+` é sétima maior** (o "+" eleva o número ao lado; `Bb7+` é o IV em Fá), `m(7+)` também;
+  - **`°`/`dim` é a tétrade diminuta**, `5` é quinta sem terça, `6(9)` não tem sétima, `7(b9)` e
+    `7(#9)` têm a nona certa, `7(11)` soa como `7(4)`;
+  - `C-7` é `Cm7` e `C+7` é aumentado com sétima: o sinal logo depois da nota é a qualidade da tríade.
+- **Formas novas:** nona adicionada, sétima suspensa, sexta, nona com sétima, diminuto, meio-diminuto,
+  aumentado, quinta e outros, com raiz na 6ª, 5ª ou 4ª corda. São **504 formas** nas 12 raízes, todas
+  conferidas pelas notas e por uma **regra de tocabilidade**: vão de até 3 casas, até 4 dedos e nenhuma
+  corda abafada no meio. Formas abertas do repertório foram curadas: `A9 x02420`, `D9 x54230`,
+  `F9 xx3213`, `G9 320203`, `G2 300033`, `G5(7M) 3x4033`…
+- **A forma aberta é achada pelo acorde, não pela grafia:** `D4` encontra o `Dsus4` já cadastrado, e
+  `C9` o `Cadd9`. Acorde com barra sem forma própria mostra a forma aberta do acorde-base (o `G/A`
+  mostra o Sol aberto, não mais a pestana). Tocar o **baixo** fica para o Incremento 3.
+- **A detecção de tom não piorou.** Ela usa a mesma leitura, e a validação do plano mostrou que, lidos
+  como "coringa", os 261 acordes suspensos do repertório pioravam o tom de 4 músicas sem a suíte
+  perceber. Agora a suspensão escrita à brasileira conta como maior e a terça maior é testada antes
+  da menor. Medido nas 70 músicas, contra o tom da cifra escrita: **só 2 mudam, as duas para melhor**
+  (some o alarme falso do Santo Espírito; o Ruja o Leão passa a apontar Ré menor).
+- **Testes que travam isso:** a tabela de leitura; as 504 formas pelas notas e pela tocabilidade; uma
+  **foto dos 126 acordes do repertório** (nenhum perde o diagrama nem muda de pegada sem querer);
+  progressões **reais** do Galileu e do Jesus Em Tua Presença (que pioravam com o coringa); e o toque no
+  `C9` abrindo o diagrama. **538 verificações** (14 novas).
+
+---
+
 ## v0.67.2 — Correção: no celular, o diagrama do acorde fechava no mesmo toque que o abria
 **Correção (reporte de campo, existia desde a v0.25.0).** No computador, clicar num acorde mostrava a
 pegada e ela ficava na tela. No celular, o diagrama **não aparecia**: abria e fechava no mesmo toque,

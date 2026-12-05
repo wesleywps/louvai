@@ -974,7 +974,7 @@ body.light .keyhint{color:#b45309}
    • Escalas/Setlists  (recência, lista, detalhe, editor, seletor, Apresentação)
    • Sheet & toast · Tema · Busca · Boot
    ========================================================================= */
-const APP_VERSION = "0.67.2";  // ← versão do app (ver CHANGELOG.md)
+const APP_VERSION = "0.68.0";  // ← versão do app (ver CHANGELOG.md)
 
 /* ---------- Música: notas e transposição ---------- */
 const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -1025,7 +1025,9 @@ function spellCtx(origKey, semis, destKeyExplicit){
    Acorde = fundamental + alteração + qualidade/extensões + baixo opcional /X.
    Esta gramática é usada em TODO lugar: exibição, transposição e validação.
    Para aceitar um novo sufixo (ex.: um símbolo raro), basta adicioná-lo abaixo. */
-const QUAL_RX = new RegExp("^(?:" + [
+// A MESMA lista valida o acorde (QUAL_RX) e é lida para saber o que ele significa (chordReadings):
+// uma gramática só, como manda a regra nº3.
+const QUAL_TOKENS = [
   "maj7","maj9","maj13","maj","min7","min",      // maiores/menores por extenso
   "sus2","sus4","sus","add9","add11","add2","add4","add6","add13","add",
   "dim7","dim","aug","m7b5","M7","M","m",         // qualidades
@@ -1033,7 +1035,8 @@ const QUAL_RX = new RegExp("^(?:" + [
   "13","11","9","7","6","5","4","3","2","6\\/9",   // extensões numéricas
   "b5","b6","b9","b13","#5","#9","#11",            // tensões alteradas
   "\\([^)]{0,14}\\)"                               // tensões entre parênteses: (9), (b9), (#11)…
-].join("|") + ")*$");
+];
+const QUAL_RX = new RegExp("^(?:" + QUAL_TOKENS.join("|") + ")*$");
 // Tokens neutros que não desqualificam uma linha de acordes
 const NEUTRAL_RE = /^(\||:\||\|:|\|\||\(?\d+x\)?|x\d+|\.|·|[-–—]+)$/i;   // traço solto separa trechos de acordes
 
@@ -1053,8 +1056,8 @@ function parseChord(raw){
 }
 
 /* ===== Diagramas de acorde (violão 6 cordas, afinação padrão E-A-D-G-B-E) =====
-   Híbrido: formas abertas CURADAS (idiomáticas) + motor de templates móveis
-   (pestanas E-shape/A-shape) pro resto. Reaproveita parseChord/NOTE_IDX. No player
+   Híbrido: formas abertas CURADAS (idiomáticas) + motor de formas móveis (raiz na 6ª, 5ª ou
+   4ª corda) pro resto. Reaproveita parseChord/NOTE_IDX. No player
    o texto do acorde já é a FORMA (capo-aware), então o diagrama usa o que está escrito.
    O que o motor não voiceia com segurança → "sem diagrama" (melhor que pegada errada). */
 const STR_PC=[4,9,2,7,11,4];   // classe de altura das cordas soltas, 6ª→1ª (mi lá ré sol si mi)
@@ -1065,55 +1068,220 @@ const OPEN={
   "G":[3,2,0,0,0,3],"G7":[3,2,0,0,0,1],"Gmaj7":[3,2,0,0,0,2],"G7M":[3,2,0,0,0,2],
   "E":[0,2,2,1,0,0],"Em":[0,2,2,0,0,0],"E7":[0,2,0,1,0,0],"Em7":[0,2,0,0,0,0],"Emaj7":[0,2,1,1,0,0],"E7M":[0,2,1,1,0,0],"Esus4":[0,2,2,2,0,0],
   "D":[-1,-1,0,2,3,2],"Dm":[-1,-1,0,2,3,1],"D7":[-1,-1,0,2,1,2],"Dmaj7":[-1,-1,0,2,2,2],"D7M":[-1,-1,0,2,2,2],"Dm7":[-1,-1,0,2,1,1],"Dsus4":[-1,-1,0,2,3,3],"Dsus2":[-1,-1,0,2,3,0],
-  "C/E":[0,3,2,0,1,0],"C/G":[3,3,2,0,1,0],"D/F#":[2,-1,0,2,3,2],"G/B":[-1,2,0,0,0,3]
+  "C/E":[0,3,2,0,1,0],"C/G":[3,3,2,0,1,0],"D/F#":[2,-1,0,2,3,2],"G/B":[-1,2,0,0,0,3],
+  // v0.68.0 — formas abertas do repertório que o motor não acha sozinho (conferidas por nota)
+  "A9":[-1,0,2,4,2,0],"G9":[3,2,0,2,0,3],"F9":[-1,-1,3,2,1,3],"Bb9":[-1,1,0,3,1,1],"E9":[0,2,4,1,0,0],"D9":[-1,5,4,2,3,0],
+  "G4":[3,-1,0,0,1,3],"Csus4":[-1,3,3,0,1,1],"G2":[3,0,0,0,3,3],"G5(7M)":[3,-1,4,0,3,3],
+  "D6":[-1,-1,0,2,0,2],"G6":[3,2,0,0,0,0],"G11/B":[-1,2,0,0,1,3],"Bm11":[-1,2,4,4,3,0]
 };
-// qualidade (suffix do parseChord) → intervalos em semitons. Generosa: na dúvida, tríade.
-function chordIntervals(suffix){
-  let s=String(suffix||"").replace(/[()\s]/g,"")
-        .replace(/°|º/g,"dim").replace(/ø|∅/g,"m7b5").replace(/Δ/g,"maj7");
-  let third=4, fifth=7;
-  if(/^min/.test(s)){ third=3; s=s.slice(3); }
-  else if(/^-/.test(s)){ third=3; s=s.slice(1); }
-  else if(/^m(?!aj)/.test(s)){ third=3; s=s.slice(1); }   // 'm' minúsculo = menor; 'M'/'maj' = maior
-  const isAdd=/add/.test(s);
-  if(/sus2/.test(s)) third=2; else if(/sus/.test(s)) third=5;
-  if(/dim/.test(s)){ third=3; fifth=6; }
-  if(/aug|\+|#5/.test(s)) fifth=8;
-  if(/b5/.test(s)) fifth=6;
-  const iv=new Set([0,third,fifth]);
-  if(/dim7/.test(s)) iv.add(9);
-  else if(/(maj7|M7|7M|maj9|maj13)/.test(s)) iv.add(11);     // 7M / M7 / maj7 = sétima MAIOR (pt-BR)
-  else if(!isAdd && /(7|9|11|13)/.test(s)) iv.add(10);        // 7 sozinho = sétima menor (dominante)
-  else if(/6/.test(s)) iv.add(9);
-  if(/9/.test(s)) iv.add(2);
-  if(/(add4|11)/.test(s)) iv.add(5);
-  return [...iv].sort((a,b)=>a-b);
+
+/* ----- Leitura da cifra: sufixo → intervalos (tabela pesquisada em PLANO-posicoes-acorde.md) -----
+   O sufixo é quebrado nos MESMOS tokens do QUAL_RX (o mais longo vence em cada posição); o que vem
+   entre parênteses é quebrado de novo. Regras de cifra brasileira:
+   - extensão sem 7ª escrita é ADICIONADA: C9 = Cadd9, Cm9 = Cm(add9). Com 7ª: C7(9);
+   - "+"/"-" alteram o número vizinho (7+ = 7M, 5+ = #5, 9- = b9); sozinhos, valem aumentado/menor;
+   - "4" = sus4; "5" sem alteração = quinta sem terça; "°"/"dim" = tétrade diminuta;
+   - 7(11) com terça maior soa como 7(4): a 11ª justa sobre a terça maior é nota evitada.
+   Generosa: o que não for reconhecido é ignorado e o acorde cai na tríade. */
+const QUAL_TOKEN_RX = QUAL_TOKENS.map(t=>new RegExp(t,"y"));
+function tokensDaQualidade(suffix){
+  const s=String(suffix||""), out=[];
+  let i=0;
+  while(i<s.length){
+    let maior="";
+    QUAL_TOKEN_RX.forEach(rx=>{ rx.lastIndex=i; const m=rx.exec(s); if(m && m[0].length>maior.length) maior=m[0]; });
+    if(!maior){ i++; continue; }
+    if(maior[0]==="(") maior.slice(1,-1).split(/[,\/\s]+/).forEach(p=>out.push(...tokensDaQualidade(p)));
+    else out.push(maior);
+    i+=maior.length;
+  }
+  return out;
 }
-// família de template pela assinatura de intervalos (só as que temos forma móvel confiável)
-const FAM_SIG={"0,4,7":"maj","0,3,7":"m","0,4,7,10":"7","0,3,7,10":"m7","0,4,7,11":"maj7","0,5,7":"sus4","0,2,7":"sus2"};
+const NUMERO_DO_ACORDE=/^(5|7|9|11|13)$/;
+// Devolve [{iv, rotulo}]: a 1ª leitura é a principal. As demais só existem nos símbolos sem consenso
+// ("2" = sus2 ou com terça; "°"/"dim" sem 7 = tétrade ou tríade) e viram posição rotulada no diagrama.
+function chordReadings(suffix){
+  const t=tokensDaQualidade(suffix), ext=new Set();
+  let terca=4, quinta=7, setima=null, sus=null, quintaSemTerca=false, dim=false, setimaEscrita=false, doisAmbiguo=false;
+  const altera=(num,delta)=>{
+    if(num==="5") quinta=7+delta;
+    else if(num==="7"){ if(delta>0) setima=11; }
+    else if(num==="9") ext.add(2+delta);
+    else if(num==="11") ext.add(5+delta);
+    else if(num==="13") ext.add(9+delta);
+  };
+  // o sinal logo depois de um número é dele (7+), a não ser que venha outro número em seguida (7+5)
+  const sinalEhMeu=i=>(t[i+1]==="+"||t[i+1]==="-") && !NUMERO_DO_ACORDE.test(t[i+2]||"");
+  for(let i=0;i<t.length;i++){
+    const k=t[i];
+    if(k==="+"||k==="-"){
+      const delta=k==="+"?1:-1;
+      // logo depois da nota, o sinal é a qualidade da tríade (C-7 = Cm7, C+7 = C7(#5)), exceto antes do 5 (C+5)
+      if(i===0 && t[1]!=="5"){ if(k==="+") quinta=8; else terca=3; continue; }
+      if(NUMERO_DO_ACORDE.test(t[i+1]||"")){ altera(t[i+1],delta); i++; }
+      else if(NUMERO_DO_ACORDE.test(t[i-1]||"")) altera(t[i-1],delta);
+      else if(k==="+") quinta=8; else terca=3;
+      continue;
+    }
+    switch(k){
+      case "m": case "min": terca=3; break;
+      case "min7": terca=3; setima=10; setimaEscrita=true; break;
+      case "maj7": case "M7": case "Δ": setima=11; setimaEscrita=true; break;
+      case "maj9": setima=11; setimaEscrita=true; ext.add(2); break;
+      case "maj13": setima=11; setimaEscrita=true; ext.add(9); break;
+      case "sus4": case "sus": sus=5; break;
+      case "sus2": sus=2; break;
+      case "add9": case "add2": ext.add(2); break;
+      case "add11": case "add4": ext.add(5); break;
+      case "add6": case "add13": ext.add(9); break;
+      case "dim7": dim=true; setimaEscrita=true; break;
+      case "dim": case "°": case "º": dim=true; break;
+      case "aug": case "#5": quinta=8; break;
+      case "m7b5": case "ø": case "∅": terca=3; quinta=6; setima=10; setimaEscrita=true; break;
+      case "b5": quinta=6; break;
+      case "b6": case "b13": ext.add(8); break;
+      case "b9": ext.add(1); break;
+      case "#9": ext.add(3); break;
+      case "#11": ext.add(6); break;
+      case "6": ext.add(9); break;
+      case "6/9": ext.add(9); ext.add(2); break;
+      case "4": sus=5; break;
+      case "2": sus=2; doisAmbiguo=true; break;
+      case "7":
+        setimaEscrita=true;
+        if(t[i+1]==="M"){ setima=11; i++; }
+        else if(!sinalEhMeu(i)) setima=10;
+        break;
+      case "5": if(!sinalEhMeu(i)) quintaSemTerca=true; break;
+      case "9": if(!sinalEhMeu(i)) ext.add(2); break;
+      case "11": if(!sinalEhMeu(i)) ext.add(5); break;
+      case "13": if(!sinalEhMeu(i)) ext.add(9); break;
+    }
+  }
+  if(dim){ terca=3; quinta=6; setima=9; }
+  const tercaSai11 = ext.has(5) && terca===4 && setima===10 && sus==null;
+  const monta=(tercaFinal,setimaFinal)=>{
+    const iv=new Set([0,quinta]);
+    if(tercaFinal!=null) iv.add(tercaFinal);
+    if(setimaFinal!=null) iv.add(setimaFinal);
+    ext.forEach(e=>iv.add(e));
+    return [...iv].sort((a,b)=>a-b);
+  };
+  let tercaPrincipal=terca;
+  if(sus!=null) tercaPrincipal=sus;
+  else if((quintaSemTerca && terca===4) || tercaSai11) tercaPrincipal=null;
+  const leituras=[{iv:monta(tercaPrincipal,setima), rotulo:null}];
+  if(doisAmbiguo && sus===2){ ext.add(2); leituras.push({iv:monta(terca,setima), rotulo:"Com terça (add9)"}); }
+  if(dim && !setimaEscrita) leituras.push({iv:monta(3,null), rotulo:"Tríade"});
+  return leituras;
+}
+function chordIntervals(suffix){ return chordReadings(suffix)[0].iv; }
+
+/* ----- Regra de tocabilidade: FILTRO das formas geradas (as curadas são conferidas à mão) -----
+   Vão de até 3 casas entre as notas presas, até 4 dedos (pestana conta 1) e nenhuma corda muda
+   entre cordas tocadas — exceto a 5ª logo acima de um baixo na 6ª (4x2100, 3x0013). */
+function pestanasPossiveis(frets){
+  const out=[];
+  new Set(frets.filter(f=>f>0)).forEach(f=>{
+    let ini=-1;
+    for(let i=0;i<=6;i++){
+      const dentro=i<6 && frets[i]>=f;
+      if(dentro && ini<0) ini=i;
+      if(!dentro && ini>=0){
+        const naCasa=[]; for(let j=ini;j<i;j++) if(frets[j]===f) naCasa.push(j);
+        if(naCasa.length>=2) out.push({fret:f, from:naCasa[0], to:naCasa[naCasa.length-1], cobre:naCasa});
+        ini=-1;
+      }
+    }
+  });
+  return out;
+}
+function dedosDaPegada(frets){
+  const presas=frets.map((f,i)=>f>0?i:-1).filter(i=>i>=0), ps=pestanasPossiveis(frets);
+  const conta=lista=>{ const cob=new Set(); lista.forEach(p=>p.cobre.forEach(j=>cob.add(j)));
+    return presas.filter(j=>!cob.has(j)).length+lista.length; };
+  let melhor={dedos:presas.length, pestana:null};
+  ps.forEach((a,ia)=>{
+    const d1=conta([a]); if(d1<melhor.dedos) melhor={dedos:d1, pestana:a};
+    ps.forEach((b,ib)=>{ if(ib<=ia) return;
+      const d2=conta([a,b]); if(d2<melhor.dedos) melhor={dedos:d2, pestana:a.fret<=b.fret?a:b}; });
+  });
+  return melhor;
+}
+function pegadaTocavel(frets){
+  const presas=frets.filter(f=>f>0);
+  if(presas.length && Math.max(...presas)-Math.min(...presas)>3) return false;
+  const tocadas=frets.map((f,i)=>f>=0?i:-1).filter(i=>i>=0);
+  if(!tocadas.length) return false;
+  for(let i=tocadas[0]+1;i<tocadas[tocadas.length-1];i++)
+    if(frets[i]<0 && !(i===1 && frets[0]>=0)) return false;
+  return dedosDaPegada(frets).dedos<=4;
+}
+
+/* ----- Formas móveis: distância à casa da raiz; "x" = corda muda. Raiz na 6ª (E), 5ª (A) ou 4ª (D).
+   Família = assinatura de intervalos. O teste confere cada forma pelas notas nas 12 raízes. */
+const FAM_SIG={"0,4,7":"maj","0,3,7":"m","0,4,7,10":"7","0,3,7,10":"m7","0,4,7,11":"maj7","0,5,7":"sus4","0,2,7":"sus2",
+  "0,5,7,10":"7sus4","0,2,4,7":"add9","0,2,3,7":"madd9","0,4,7,9":"6","0,3,7,9":"m6","0,2,4,7,10":"9","0,2,3,7,10":"m9",
+  "0,2,4,7,11":"maj9","0,3,6,9":"dim7","0,3,6,10":"m7b5","0,4,8":"aug","0,7":"5","0,3,5,7,10":"m7add11",
+  "0,2,4,7,9":"69","0,3,4,7,10":"7#9","0,1,4,7,10":"7b9"};
 function qualityFamily(suffix){ return FAM_SIG[chordIntervals(suffix).join(",")]||null; }
-// templates móveis (pestana): E-shape (raiz na 6ª corda) e A-shape (raiz na 5ª)
-const TPL_E={maj:[0,2,2,1,0,0],m:[0,2,2,0,0,0],"7":[0,2,0,1,0,0],m7:[0,2,0,0,0,0],maj7:[0,2,1,1,0,0],sus4:[0,2,2,2,0,0]};
-const TPL_A={maj:[-1,0,2,2,2,0],m:[-1,0,2,2,1,0],"7":[-1,0,2,0,2,0],m7:[-1,0,2,0,1,0],maj7:[-1,0,2,1,2,0],sus4:[-1,0,2,2,3,0],sus2:[-1,0,2,2,0,0]};
-function placeTemplate(fam,rootPc,name){
-  const rE=(rootPc-STR_PC[0]+12)%12, rA=(rootPc-STR_PC[1]+12)%12;   // casa da raiz na 6ª e na 5ª corda
-  let useE = !!TPL_E[fam] && (!TPL_A[fam] || rE<=rA);               // escolhe a posição mais baixa
-  if(fam==="sus2") useE=false;                                     // sus2 só tem forma A confiável
-  const tpl=useE?TPL_E[fam]:TPL_A[fam]; if(!tpl) return null;
-  const r=useE?rE:rA;
-  const frets=tpl.map(o=> o<0?-1:o+r);
-  let barre=null;
-  if(r>0){ const at=frets.map((f,i)=>f===r?i:-1).filter(i=>i>=0); if(at.length>=2) barre={fret:r,from:at[0],to:5}; }
-  return {frets,name,barre};
+const TPL={
+  E:{maj:"0 2 2 1 0 0", m:"0 2 2 0 0 0", "7":"0 2 0 1 0 0", m7:"0 2 0 0 0 0", maj7:"0 2 1 1 0 0", sus4:"0 2 2 2 0 0",
+     "7sus4":"0 2 0 2 0 0", "6":"0 x -1 1 0 x", m6:"0 x -1 0 0 x", "9":"0 2 0 1 0 2", m9:"0 2 0 0 0 2",
+     dim7:"0 x -1 0 -1 x", m7b5:"0 x 0 0 -1 x", aug:"0 x 2 1 1 x", "5":"0 2 2 x x x", m7add11:"0 0 0 0 0 0"},
+  A:{maj:"x 0 2 2 2 0", m:"x 0 2 2 1 0", "7":"x 0 2 0 2 0", m7:"x 0 2 0 1 0", maj7:"x 0 2 1 2 0", sus4:"x 0 2 2 3 0",
+     sus2:"x 0 2 2 0 0", "7sus4":"x 0 2 0 3 0", add9:"x 0 -1 -3 0 x", madd9:"x 0 -2 -3 0 x", "6":"x 0 -1 -1 -2 x",
+     m6:"x 0 -2 -1 -2 x", "9":"x 0 -1 0 0 0", m9:"x 0 -2 0 0 0", maj9:"x 0 -1 1 0 x", dim7:"x 0 1 -1 1 x",
+     m7b5:"x 0 1 0 1 x", aug:"x 0 -1 -2 -2 x", "5":"x 0 2 2 x x", m7add11:"x 0 0 0 1 0", "69":"x 0 -1 -1 0 0",
+     "7#9":"x 0 -1 0 1 x", "7b9":"x 0 -1 0 -1 x"},
+  D:{add9:"x x 0 -1 -2 0", madd9:"x x 0 -2 -2 0", sus2:"x x 0 2 3 0"}
+};
+const TPL_CORDA_RAIZ={E:0, A:1, D:2};
+// todas as colocações tocáveis da família, da mais baixa no braço (casa mais alta presa) para a mais alta
+function formasDoMotor(fam,rootPc){
+  const out=[];
+  Object.keys(TPL).forEach(g=>{
+    const tpl=TPL[g][fam]; if(!tpl) return;
+    const offs=tpl.split(" ").map(o=>o==="x"?null:Number(o));
+    const r=(rootPc-STR_PC[TPL_CORDA_RAIZ[g]]+12)%12;
+    [r,r+12].some(base=>{
+      const frets=offs.map(o=>o==null?-1:base+o);
+      if(offs.some((o,i)=>o!=null && frets[i]<0)) return false;   // ficaria atrás do nut: tenta uma oitava acima
+      if(Math.max(...frets)>15 || !pegadaTocavel(frets)) return true;
+      const d=dedosDaPegada(frets);
+      out.push({frets, barre:d.pestana?{fret:d.pestana.fret, from:d.pestana.from, to:d.pestana.to}:null, dedos:d.dedos});
+      return true;
+    });
+  });
+  const alto=fr=>Math.max(0,...fr.filter(f=>f>0));
+  return out.sort((a,b)=>alto(a.frets)-alto(b.frets) || a.dedos-b.dedos);
 }
-// pegada de um acorde: forma curada se houver, senão template; senão null (sem diagrama)
+// a forma curada é achada pela ASSINATURA (raiz + intervalos + baixo), não pela grafia:
+// D4 acha o Dsus4, C9 acha o Cadd9, A2 acha o Asus2 e Bb/A# dividem a mesma forma
+function assinaturaDoAcorde(pc,iv,comBaixo){
+  return NOTE_IDX[pc.root]+"|"+iv.join(",")+"|"+(comBaixo && pc.bass?NOTE_IDX[pc.bass]:"");
+}
+let OPEN_POR_ASSINATURA=null;
+function formaCurada(pc,iv,comBaixo){
+  if(!OPEN_POR_ASSINATURA){
+    OPEN_POR_ASSINATURA={};
+    Object.keys(OPEN).forEach(n=>{ const p=parseChord(n); if(!p) return;
+      const k=assinaturaDoAcorde(p,chordIntervals(p.suffix),true);
+      if(!OPEN_POR_ASSINATURA[k]) OPEN_POR_ASSINATURA[k]=OPEN[n]; });
+  }
+  return OPEN_POR_ASSINATURA[assinaturaDoAcorde(pc,iv,comBaixo)]||null;
+}
+// pegada principal de um acorde: curada (com o baixo; senão a forma-base curada) → motor → null
 function fingering(name){
   name=String(name||"").trim();
-  if(OPEN[name]) return {frets:OPEN[name],name,barre:null};
   const pc=parseChord(name); if(!pc) return null;
   const rootPc=NOTE_IDX[pc.root]; if(rootPc==null) return null;
-  const fam=qualityFamily(pc.suffix); if(!fam) return null;
-  return placeTemplate(fam,rootPc,name);
+  const iv=chordIntervals(pc.suffix);
+  const curada=formaCurada(pc,iv,true) || (pc.bass?formaCurada(pc,iv,false):null);
+  if(curada) return {frets:curada,name,barre:null};
+  const fam=FAM_SIG[iv.join(",")]; if(!fam) return null;
+  const forma=formasDoMotor(fam,rootPc)[0];
+  return forma?{frets:forma.frets,name,barre:forma.barre}:null;
 }
 // desenha a grade 6×5 (SVG, tema-aware): bolinhas, x/o, pestana, número da casa-base
 function chordSvg(fg){
@@ -1211,13 +1379,17 @@ const KW_TONIC=2, KW_DOM=2, KW_DIA=1, KW_OFF=-2, KB_FIRST=2, KB_LAST=4;   // fun
 // reduz o sufixo de um acorde à tríade {maj,min,dim,aug,sus} via chordIntervals (trata sus/add/7…)
 function triadOf(suffix){
   const iv=chordIntervals(suffix), has=n=>iv.includes(n);
-  if(has(3)&&has(6)) return "dim";
-  if(has(4)&&has(8)) return "aug";
+  if(has(3)&&has(6)&&!has(7)) return "dim";
+  if(has(4)&&has(8)&&!has(7)) return "aug";
+  if(has(4)) return "maj";            // terça maior antes da menor: o 7(#9) tem as duas e é maior
   if(has(3)) return "min";
-  if(has(4)) return "maj";
-  return "sus";                       // sus2/sus4: sem terça definida — casa qualquer função (coringa)
+  // Sem terça: o "sus" escrito é coringa (casa qualquer função). A suspensão escrita à brasileira
+  // (4, 2, 7(4), 5) resolve no acorde maior e conta como maior: como coringa, os 261 acordes desses
+  // no repertório mudavam o tom detectado de 4 músicas para pior (medido na v0.68.0).
+  return /sus/.test(String(suffix||"")) ? "sus" : "maj";
 }
-function isDomChord(suffix){ const iv=chordIntervals(suffix); return iv.includes(4)&&iv.includes(10); }  // maior + 7ª menor = dominante
+// dominante = 7ª menor com terça maior ou suspensa (o 7(4) também resolve uma quinta abaixo)
+function isDomChord(suffix){ const iv=chordIntervals(suffix); return iv.includes(10) && (iv.includes(4) || !iv.includes(3)); }
 // coleta os acordes do corpo NA ORDEM (mesma varredura do renderCifra): linha de acordes,
 // "[Sec] C G" na mesma linha e [C] inline na letra; ignora seção/letra/tab.
 function songChords(body){

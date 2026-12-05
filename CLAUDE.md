@@ -125,7 +125,7 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     Modo Página, menu de estrutura, Wake Lock, **compartilhar/receber por link**
     (`#imp=`), **contagem ao sincronizar**, **detecção/validação de tom** e a
     compatibilidade com o nome antigo.
-    Falhou = sai com código ≠ 0 e lista o que quebrou. (~524 verificações na v0.67.2.)
+    Falhou = sai com código ≠ 0 e lista o que quebrou. (~538 verificações na v0.68.0.)
 - **Manual:** abra `louvai.html` no navegador (ou no celular) e percorra o fluxo.
 
 ---
@@ -180,7 +180,9 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   viram posição alternativa rotulada), várias posições no popover + folha "Todas as posições", memória
   da posição (ajuste + "Usar esta", só no aparelho) e o baixo do acorde com barra. Medido no repertório
   real (70 músicas). **Status: 📝 planejado e validado** (2026-12-05; 3 revisores, 26 achados
-  incorporados). O pré-requisito (toque que fechava o diagrama no celular) saiu na **v0.67.2**.
+  incorporados). O pré-requisito (toque que fechava o diagrama no celular) saiu na **v0.67.2**; o
+  **Inc. 1** (leitura da cifra + diagramas do que faltava) na **v0.68.0**. Faltam o Inc. 2 (posições)
+  e o Inc. 3 (baixo).
 - `docs/planos/PLANO-ui.md` — polimento de UI/ícones em **ondas**, **concluído (v0.28.0→v0.36.1)**: Onda 1
   (ganhos rápidos + ícone do Backup, v0.28.0); Onda 2 (ícones SVG inline via `ICONS`/`icon()`,
   v0.29.0); Onda 3 = M2 ⚙ seções (v0.30.0) · M4 linguagem de card (v0.31.0) · M5 `#reposheet`
@@ -220,7 +222,11 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   ajustáveis + penalidade `KW_OFF` p/ acorde fora do tom — evita alarme falso em cifra terminando
   no IV/V; bônus de cadência decide relativas), `compareKey(informado,det)` (`ok|relative|mismatch|lowconf`
   — relativa e baixa confiança não alarmam), `songChords(body)`, `triadOf`/`isDomChord` (reusam
-  `chordIntervals`). UI: toggle `#checkkey-toggle` (`settings.checkKey`, off) no ⚙ Afinação +
+  `chordIntervals`). **v0.68.0:** `triadOf` testa a terça **maior antes da menor** (o 7(#9) é maior) e
+  a suspensão escrita à brasileira (`4`, `2`, `7(4)`, `5`) conta como **maior** — só o `sus` escrito é
+  coringa; como coringa, os 261 acordes desses no repertório pioravam 4 músicas. `isDomChord` aceita
+  7ª menor com terça maior **ou suspensa**. Progressões reais (Galileu, Jesus Em Tua Presença) estão
+  travadas na suíte. UI: toggle `#checkkey-toggle` (`settings.checkKey`, off) no ⚙ Afinação +
   aviso `#keycheck` pintado em `updateKeyCheck()` (no fim do `drawPlayer`). Reusa `parseChord`
   (regra nº3). Teoria + calibragem em `PLANO-validacao-tom.md`.
 - **Rótulos de seção "pelados" na importação (v0.40.1):** `SECTION_WORDS_RE` (whitelist pt-BR,
@@ -265,17 +271,30 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
 - **Render:** `renderCifra(body, semis, showChords, ctx, hideTabs)` — `ctx` é o
   contexto de grafia (`spellCtx`); trata seção sozinha, `[Seção] + acordes` na mesma
   linha, linha de acordes, letra com `[C]` inline, e ocultação de tablatura.
-- **Diagramas de acorde (v0.25.0):** reusa `parseChord`/`NOTE_IDX`. `chordIntervals(suffix)`
-  (qualidade→intervalos; `7M`=sétima maior), `qualityFamily` (assinatura→família de template),
-  `OPEN` (formas curadas), `TPL_E`/`TPL_A`+`placeTemplate` (pestanas móveis), `fingering(nome)`
-  (curada → template → null/"sem diagrama"), `chordSvg` (grade 6×5 SVG tema-aware) e
-  `showChordDiagram` (popover). Gatilho: `pointerup` no `#p-body` com `.chord` (toque parado,
-  prioridade sobre virar-página). No player o acorde já é a **forma com capô** (`ctxShape`).
-  ⚠️ **O fundo `#chorddiagbg` só fecha se o `pointerdown` aconteceu nele (v0.67.2):** o diagrama abre
-  no `pointerup`, e o *click* que o celular sintetiza depois caía no fundo recém-mostrado e o fechava no
-  mesmo toque — no celular o diagrama "não aparecia" (v0.25.0→v0.67.1; no mouse não acontece).
-  `fundoDoDiagramaPressionado` é zerado no `showChordDiagram`. **Teste de overlay aberto por toque usa
-  toque real via CDP** (`Input.dispatchTouchEvent`), nunca só `.click()` de mouse.
+- **Diagramas de acorde (v0.25.0; leitura e formas refeitas na v0.68.0):** reusa `parseChord`/`NOTE_IDX`.
+  - **Leitura da cifra (v0.68.0):** `QUAL_TOKENS` é a lista que monta o `QUAL_RX` **e** que
+    `tokensDaQualidade` usa para quebrar o sufixo (o token mais longo vence; parênteses são quebrados de
+    novo): uma gramática só (regra nº3). `chordReadings(suffix)` → `[{iv, rotulo}]` segue a tabela de
+    `PLANO-posicoes-acorde.md`: **extensão sem 7ª escrita = adicionada** (C9 = Cadd9), `+`/`-` alteram o
+    número vizinho (7+ = 7M, 5+ = #5) e logo depois da nota valem aumentado/menor (C-7 = Cm7), `4` =
+    sus4, `5` = sem terça, `°`/`dim` = tétrade, 7(11) = 7(4). Só `2` (→ "Com terça") e `°`/`dim` sem 7
+    (→ "Tríade") têm leitura alternativa. `chordIntervals` = a 1ª leitura (contrato de array mantido).
+  - **Formas:** `OPEN` (curadas) é buscado pela **assinatura** (`formaCurada`: raiz + intervalos +
+    baixo) — `D4` acha o `Dsus4`, `C9` o `Cadd9`; acorde com barra sem forma própria cai na forma-base
+    curada. `FAM_SIG` (assinatura → família) + `TPL` (formas móveis com raiz na 6ª/5ª/4ª corda, em
+    distâncias; `x` = muda) → `formasDoMotor(fam,raiz)` (todas as colocações tocáveis, da mais baixa no
+    braço). `pegadaTocavel` é o **filtro** (vão ≤ 3, ≤ 4 dedos com pestana contínua em qualquer casa,
+    sem corda muda no meio exceto a 5ª acima de baixo na 6ª); `dedosDaPegada` também escolhe a pestana
+    desenhada. `fingering(nome)`: curada → motor → null ("sem diagrama"). Ao acrescentar forma
+    curada ou template, o teste confere pelas notas nas 12 raízes e pela tocabilidade.
+  - **Popover:** `chordSvg` (grade 6×5 SVG tema-aware) e
+    `showChordDiagram` (popover). Gatilho: `pointerup` no `#p-body` com `.chord` (toque parado,
+    prioridade sobre virar-página). No player o acorde já é a **forma com capô** (`ctxShape`).
+    ⚠️ **O fundo `#chorddiagbg` só fecha se o `pointerdown` aconteceu nele (v0.67.2):** o diagrama abre
+    no `pointerup`, e o *click* que o celular sintetiza depois caía no fundo recém-mostrado e o fechava no
+    mesmo toque — no celular o diagrama "não aparecia" (v0.25.0→v0.67.1; no mouse não acontece).
+    `fundoDoDiagramaPressionado` é zerado no `showChordDiagram`. **Teste de overlay aberto por toque usa
+    toque real via CDP** (`Input.dispatchTouchEvent`), nunca só `.click()` de mouse.
 - **Corretor do editor:** `lintCifra` + `runLint`.
 - **Importar texto colado:** `parseImport` e `isMeta` (regras de limpeza do
   Cifra Club: remove `Tom:`, `Capotraste`, `Cifra:`, `Favoritar`, URLs…). O cabeçalho para também

@@ -9,6 +9,10 @@
 > corrigidos neste texto (ver "O que a validação mudou").
 > **Pré-requisito — v0.67.2 ✅:** o toque que fechava o diagrama no celular (bug desde a v0.25.0,
 > confirmado no aparelho pelo dono) foi corrigido, com regressão por toque real (524 verificações).
+> **Inc. 1 — v0.68.0 ✅:** leitura da cifra pela tabela, 504 formas móveis + curadas do repertório,
+> `OPEN` por assinatura e detecção de tom protegida. Sem diagrama: 566 → **0** ocorrências; 53
+> pegadas do repertório mudaram, todas revisadas; tom: 2 músicas mudam, ambas para melhor (538
+> verificações, 14 novas). Lições no fim do Incremento 1.
 >
 > **Decisões do dono (2026-12-05):**
 > 1. Trocar de posição **dentro do popover** e **também** abrir todas numa **folha**.
@@ -163,7 +167,7 @@ aparece".* Sai como correção própria antes do Inc. 1:
 
 ---
 
-# Incremento 1 — ler a cifra certo e desenhar o que falta (v0.68.0)
+# Incremento 1 — ler a cifra certo e desenhar o que falta (v0.68.0) ✅
 
 ## 1.1 `chordReadings` e `chordIntervals`
 - `chordReadings(suffix)` devolve `[{iv, rotulo}]`: a leitura principal primeiro e, nos símbolos
@@ -238,6 +242,28 @@ A 1ª versão recusava formas-padrão (`C7(9) x32333`, `C6 x35555`) e aprovava a
 | 5 | `0 2 2 x x x` | `x 0 2 2 x x` | — |
 | m7(11) | `0 0 0 0 0 0` | `x 0 0 0 1 0` | — |
 | 6(9) | — | `x 0 −1 −1 0 0` | — |
+
+Também entraram as formas de raiz na 5ª para `7(#9)` (`x 0 −1 0 1 x`) e `7(b9)` (`x 0 −1 0 −1 x`), e
+a de raiz na 4ª para sus2 (`x x 0 2 3 0`). O `Cdim7` não precisou de curada: a forma móvel já dá
+`x3424x`.
+
+## O que a execução do Inc. 1 ensinou
+- **O sinal logo depois da nota é a qualidade da tríade.** A regra "o `+`/`-` altera o número
+  vizinho" transformava `C-7` em acorde maior (o `-` "abaixava" o 7). Agora, na 1ª posição do sufixo,
+  `-` é menor e `+` é aumentado (`C-7` = Cm7, `C+7` = C7(#5)), exceto antes do 5 (`C+5`). Quem achou
+  foi a conferência da tabela inteira, não o teste por notas.
+- **Acorde com barra sem forma própria cai na forma-base curada.** O `G/A` passou a mostrar o Sol
+  aberto em vez da pestana na 3ª casa. O baixo continua de fora até o Inc. 3, que vai atualizar essas
+  linhas da foto do repertório.
+- **A "principal até a 7ª casa" não precisou virar regra no Inc. 1.** O `formasDoMotor` ordena pela
+  casa mais alta presa, e o único caso real (o `G2` na 10ª casa) ganhou forma curada. As famílias com
+  uma forma só (`7M(9)`, `6(9)`, `7(#9)`, `7(b9)`) caem acima da 7ª casa em algumas raízes e aparecem
+  assim mesmo, o que é melhor que "sem diagrama". O Inc. 2 traz as alternativas.
+- **Progressão inventada não pega regressão de tom; só a real pega.** As progressões sintéticas
+  ("G4 → F7M em Dó") davam o mesmo resultado com e sem o coringa. Os trechos reais do Galileu e do
+  Jesus Em Tua Presença separam os dois casos e foram para a suíte.
+- **A foto do repertório é a rede para os próximos incrementos.** Ela trava a pegada principal dos 126
+  acordes. O Inc. 2 não pode mudar a principal; o Inc. 3 muda só as com barra, de propósito.
 
 ---
 

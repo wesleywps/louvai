@@ -815,7 +815,7 @@ const dia = await page.evaluate(() => {
 });
 ok(dia.maj === "0,4,7" && dia.m === "0,3,7" && dia.m7 === "0,3,7,10" && dia.maj7 === "0,4,7,11" && dia.dom7 === "0,4,7,10",
    "chordIntervals: tríades e sétimas (incl. 7M = sétima maior pt-BR)");
-ok(dia.sus4 === "0,5,7" && dia.m7b5 === "0,3,6,10" && dia.dim === "0,3,6", "chordIntervals: sus4 / m7b5 / dim");
+ok(dia.sus4 === "0,5,7" && dia.m7b5 === "0,3,6,10" && dia.dim === "0,3,6,9", "chordIntervals: sus4 / m7b5 / dim (tétrade, prática brasileira — v0.68.0)");
 const bad = dia.results.filter(r => !r.none && (!r.subset || !r.hasRoot)).map(r => r.name);
 ok(bad.length === 0, "Toda pegada (curada + gerada) só soa notas do acorde e tem a raiz" + (bad.length ? ": " + bad.join(",") : ""));
 ok(dia.openC === "[-1,3,2,0,1,0]", "Forma aberta de C confere (x32010)");
@@ -869,6 +869,103 @@ ok(await diagramaAberto(), "No celular, tocar no acorde abre o diagrama e ele CO
 await tocaNaTela(10, 834);
 ok(!(await diagramaAberto()), "No celular, um toque de verdade fora do diagrama fecha");
 await ctxDiagToque.close();
+
+// ===== v0.68.0 — leitura da cifra brasileira + diagramas do que faltava (PLANO-posicoes-acorde.md) =====
+const leitura = await page.evaluate(() => {
+  const esperado = { "9": "0,2,4,7", "(9)": "0,2,4,7", "m9": "0,2,3,7", "7(9)": "0,2,4,7,10", "7M(9)": "0,2,4,7,11",
+    "m7(9)": "0,2,3,7,10", "7+": "0,4,7,11", "m(7+)": "0,3,7,11", "m7M": "0,3,7,11", "7(#5)": "0,4,8,10", "7+5": "0,4,8,10",
+    "+": "0,4,8", "5+": "0,4,8", "4": "0,5,7", "7(4)": "0,5,7,10", "2": "0,2,7", "5": "0,7", "5(7M)": "0,7,11",
+    "6": "0,4,7,9", "6(9)": "0,2,4,7,9", "m6": "0,3,7,9", "7(b9)": "0,1,4,7,10", "7(#9)": "0,3,4,7,10",
+    "°": "0,3,6,9", "dim": "0,3,6,9", "7º": "0,3,6,9", "7dim": "0,3,6,9", "m7(b5)": "0,3,6,10", "m7(11)": "0,3,5,7,10",
+    "7(11)": "0,5,7,10", "11": "0,4,5,7", "m11": "0,3,5,7", "-7": "0,3,7,10", "+7": "0,4,8,10" };
+  const errados = Object.entries(esperado).filter(([s, iv]) => chordIntervals(s).join(",") !== iv)
+    .map(([s, iv]) => "C" + s + "=" + chordIntervals(s).join(",") + " (esperado " + iv + ")");
+  const alternativas = s => chordReadings(s).slice(1).map(l => l.rotulo + ":" + l.iv.join(",")).join(" ");
+  return { errados, alt2: alternativas("2"), altDim: alternativas("°"), altDim7: alternativas("°7"), altSus2: alternativas("sus2"),
+    tri: { s7s9: triadOf("7(#9)"), quatro: triadOf("4"), dois: triadOf("2"), cinco: triadOf("5"), sus4: triadOf("sus4") },
+    dom: { nove: isDomChord("9"), seteNove: isDomChord("7(9)"), seteQuatro: isDomChord("7(4)"), m7: isDomChord("m7") } };
+});
+ok(leitura.errados.length === 0, "Leitura da cifra segue a tabela (C9 sem 7ª, 7+ = 7M, 4 = sus4, ° = tétrade, 7(11) = 7(4)…)" + (leitura.errados.length ? ": " + leitura.errados.join(" | ") : ""));
+ok(leitura.alt2 === "Com terça (add9):0,2,4,7" && leitura.altDim === "Tríade:0,3,6" && leitura.altDim7 === "" && leitura.altSus2 === "",
+   "Só os símbolos sem consenso ganham leitura alternativa rotulada (2 → com terça; ° → tríade)");
+ok(leitura.tri.s7s9 === "maj", "7(#9) é maior para a detecção de tom (a terça maior é testada antes da menor)");
+ok(leitura.tri.quatro === "maj" && leitura.tri.dois === "maj" && leitura.tri.cinco === "maj" && leitura.tri.sus4 === "sus",
+   "Suspensão escrita à brasileira (4, 2, 5) conta como maior; só o 'sus' escrito é coringa");
+ok(!leitura.dom.nove && leitura.dom.seteNove && leitura.dom.seteQuatro && !leitura.dom.m7, "C9 (nona adicionada) não é dominante; 7(9) e 7(4) são");
+
+const formasV68 = await page.evaluate(() => {
+  const soa = fr => { const s = new Set(); fr.forEach((f, i) => { if (f >= 0) s.add((STR_PC[i] + f) % 12); }); return s; };
+  const problemas = [];
+  // só notas do acorde (+ baixo) e tudo o que dá nome a ele; a quinta justa é a única que pode faltar
+  const confere = (rotulo, fr, raiz, iv, baixo) => {
+    const tem = soa(fr), precisa = new Set(iv.map(x => (raiz + x) % 12));
+    if (baixo != null) precisa.add(baixo);
+    const fora = [...tem].filter(p => !precisa.has(p));
+    const faltam = iv.filter(x => x !== 7 && !tem.has((raiz + x) % 12));
+    if (fora.length || faltam.length) problemas.push(rotulo + " " + fr.join(","));
+  };
+  let geradas = 0;
+  const semForma = [];
+  Object.entries(FAM_SIG).forEach(([sig, fam]) => {
+    const iv = sig.split(",").map(Number);
+    for (let raiz = 0; raiz < 12; raiz++) {
+      const formas = formasDoMotor(fam, raiz);
+      if (!formas.length) semForma.push(fam + "@" + raiz);
+      formas.forEach(f => { geradas++; confere(fam + "@" + raiz, f.frets, raiz, iv, null);
+        if (!pegadaTocavel(f.frets)) problemas.push("intocável " + fam + "@" + raiz); });
+    }
+  });
+  Object.entries(OPEN).forEach(([nome, fr]) => {
+    const p = parseChord(nome);
+    confere("curada " + nome, fr, NOTE_IDX[p.root], chordIntervals(p.suffix), p.bass ? NOTE_IDX[p.bass] : null);
+    if (!pegadaTocavel(fr)) problemas.push("curada fora da regra " + nome);
+  });
+  const tocavel = s => pegadaTocavel(s.split(",").map(Number));
+  return { geradas, problemas, semForma,
+    aceitaPadrao: ["-1,3,2,3,3,3", "-1,3,5,5,5,5", "0,2,4,1,0,0", "4,-1,2,1,0,0", "-1,6,4,4,4,-1"].every(tocavel),
+    recusa: ["-1,0,0,2,-1,2", "-1,1,-1,0,1,0", "8,10,12,9,8,8"].some(tocavel) === false };
+});
+ok(formasV68.problemas.length === 0, "Toda forma (gerada nas 12 raízes ou curada) soa só notas do acorde, com raiz, terça/suspensa, 7ª e extensão — e é tocável (" + formasV68.geradas + " geradas)" + (formasV68.problemas.length ? ": " + formasV68.problemas.slice(0, 8).join(" | ") : ""));
+ok(formasV68.semForma.length === 0, "Toda família tem forma tocável nas 12 raízes (nona, sexta, diminuto, meio-diminuto…)" + (formasV68.semForma.length ? ": " + formasV68.semForma.join(" ") : ""));
+ok(formasV68.aceitaPadrao, "Regra de tocabilidade aceita as formas-padrão (x32333, x35555, 024100, 4x2100, x6444x)");
+ok(formasV68.recusa, "Regra de tocabilidade recusa corda muda no meio e vão de 4 casas");
+
+// Foto dos 126 acordes do repertório da equipe (2026-12-05) → pegada principal. Nenhum pode ficar
+// sem diagrama nem mudar de pegada sem atualizar esta foto de propósito (o Inc. 3 muda os com barra).
+const FOTO_REPERTORIO = {"A":"x02220","A/C#":"x02220","A/E":"x02220","A/F#":"x02220","A2":"x02200","A4":"x02230","A5":"x022xx","A7":"x02020","A7(11)":"x02030","A7M":"x02120","A9":"x02420","A9/C#":"x02420","Ab":"466544","Am":"x02210","Am/G":"x02210","Am7":"x02010","Am7/G":"x02010","B":"x24442","B/A":"x24442","B/D":"x24442","B/D#":"x24442","B4":"x24452","B7":"x24242","Bb":"x13331","Bb/Ab":"x13331","Bb/C":"x13331","Bb/F":"x13331","Bb7+":"x13231","Bb7M":"x13231","Bb9":"x10311","Bbm":"x13321","Bbm7":"x13121","Bm":"x24432","Bm11":"x24430","Bm7":"x24232","Bm7/A":"x24232","C":"x32010","C#":"x46664","C#m":"x46654","C#m7":"x46454","C#m7/G#":"x46454","C#m9":"x4214x","C/Bb":"x32010","C/D":"x32010","C/D#":"x32010","C/E":"032010","C/G":"332010","C4":"x33011","C7":"x32310","C7(4)":"x35363","C7/Bb":"x32310","C7M":"x32000","C9":"x32030","C9/E":"x32030","Cm":"x35543","Cm6":"x3121x","Cm7":"x35343","D":"xx0232","D/A":"xx0232","D/C":"xx0232","D/F#":"2x0232","D/G":"xx0232","D4":"xx0233","D6":"xx0202","D6/E":"xx0202","D7":"xx0212","D7(4)":"x57585","D7(9)":"x54555","D7M":"xx0222","D7M/A":"xx0222","D9":"x54230","D9/F#":"x54230","Dm":"xx0231","Dm/C":"xx0231","Dm7":"xx0211","E":"022100","E/A":"022100","E/B":"022100","E/G#":"022100","E4":"022200","E7":"020100","Eb":"x68886","Eb/G":"x68886","Em":"022000","Em/D":"022000","Em7":"020000","Em7/D":"020000","F":"133211","F#":"244322","F#5":"244xxx","F#7(11)":"242422","F#m":"244222","F#m/B":"244222","F#m/E":"244222","F#m7":"242222","F#m7(11)":"222222","F/A":"133211","F/C":"133211","F4":"133311","F7":"131211","F7M":"132211","F9":"xx3213","F9/C":"xx3213","Fm":"133111","G":"320003","G#5":"466xxx","G#m":"466444","G/A":"320003","G/B":"x20003","G/C":"320003","G/D":"320003","G/F":"320003","G11/B":"x20013","G2":"300033","G4":"3x0013","G5":"355xxx","G5(7M)":"3x4033","G6":"320000","G7":"320001","G7(9)":"353435","G7M":"320002","G9":"320203","Gm":"355333","Gm/Bb":"355333","Gm6":"3x233x","Gm7":"353333"};
+const fotoAgora = await page.evaluate(nomes => Object.fromEntries(nomes.map(n => {
+  const f = fingering(n); return [n, f ? f.frets.map(v => v < 0 ? "x" : v).join("") : null]; })), Object.keys(FOTO_REPERTORIO));
+const fotoDiferente = Object.keys(FOTO_REPERTORIO).filter(n => fotoAgora[n] !== FOTO_REPERTORIO[n])
+  .map(n => n + "=" + fotoAgora[n] + " (foto " + FOTO_REPERTORIO[n] + ")");
+ok(fotoDiferente.length === 0, "Os 126 acordes do repertório têm diagrama e batem com a foto (G4 3x0013, D4 xx0233, C9 x32030…)" + (fotoDiferente.length ? ": " + fotoDiferente.join(" | ") : ""));
+
+// Progressões REAIS que pioravam com a suspensão como coringa (Galileu, Jesus Em Tua Presença) e o
+// blues que vira menor se a terça menor for testada primeiro. A suíte antiga não pegava nada disso.
+const tomReal = await page.evaluate(() => {
+  const GALILEU = "C Am F7M Am F7M C Am F7M Am F7M Dm7 F7M C G4 Dm7 F7M C G4 Dm7 F7M C G4 Dm7 F7M Am G4 Am F7M C G4 Am F7M C G4 Dm7 F7M".split(" ");
+  const JESUS = "E/G# A2 B4 C#m E/G# A2 B4 E B/D# C#m E/G# A2 E E/G# A2 B4 E B/D# C#m E/G# A2 B4 C#m E/G# A2 B4 F#7(11) A2 B4 C#m E/G# A2 B4 C#m A2 B4 C#m B4 F#7(11) A2".split(" ");
+  const BLUES = "E7(#9) A7 E7(#9) B7 A7 E7(#9)".split(" ");
+  const st = (ac, tom) => compareKey(tom, detectKey(ac)).status;
+  return { galileu: st(GALILEU, "C"), jesus: st(JESUS, "E"), blues: st(BLUES, "E") };
+});
+ok(tomReal.galileu === "ok", "Galileu (G4 entre C e F7M) continua detectado em Dó — com o G4 como coringa virava Fá");
+ok(tomReal.jesus === "ok", "Jesus Em Tua Presença (A2, B4) continua confirmado em Mi — com o coringa caía para baixa confiança");
+ok(tomReal.blues === "ok", "Blues com E7(#9) continua em Mi (não vira Mi menor)");
+
+// gesto real: o C9 (115 ocorrências no repertório) abre um diagrama — antes era "sem diagrama"
+await page.evaluate(() => {
+  songs.length = 0;
+  songs.push({ id: "d9", title: "Nona", key: "C", capo: 0, tags: [], updatedAt: 1, body: "C9  G4  D/F#\nletra de teste" });
+  saveSongs(); openPlayer("d9");
+});
+await page.waitForTimeout(200);
+await page.locator("#p-body .chord").first().click();
+await page.waitForTimeout(150);
+const diagC9 = await page.evaluate(() => ({ nome: (document.querySelector("#chorddiag .cd-name") || {}).textContent,
+  svg: !!document.querySelector("#chorddiag svg"), semDiagrama: !!document.querySelector("#chorddiag .cd-none") }));
+ok(diagC9.nome === "C9" && diagC9.svg && !diagC9.semDiagrama, "Tocar no C9 mostra o diagrama (antes: 'sem diagrama')");
+await page.mouse.click(10, 900);
+await page.waitForTimeout(100);
 
 // ===== v0.26.0 — repertório + escalas por link (pull do GitHub Pages) =====
 // "Exportar tudo" gera um snapshot louvai-full com songs E escalas
