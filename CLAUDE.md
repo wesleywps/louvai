@@ -79,7 +79,8 @@ arquivo `.json` (cifra, repertório ou escala).
 3. **Subir a versão** (Semver `vMAIOR.MENOR.CORREÇÃO`: CORREÇÃO = conserto,
    MENOR = recurso novo, MAIOR = mudança grande/incompatível) em **AMBOS**:
    - `APP_VERSION` (topo do `<script>` em `louvai.html`);
-   - `version` do `package.json` (mantê-los **sempre iguais**).
+   - `version` do `package.json` **e** do `package-lock.json` (as duas linhas `"version"` do topo —
+     ficou parado na 0.28.0 até a v0.68.1). Mantê-los **sempre iguais**.
 4. **Atualizar todos os artefatos de histórico/documentação afetados:**
    - `CHANGELOG.md` — nova entrada da versão (o "porquê" do conserto, não só o quê).
    - `ROTEIRO-louvai.md` — linha do tempo (nova linha), "Atualizado até a vX.Y.Z",
@@ -125,7 +126,7 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     Modo Página, menu de estrutura, Wake Lock, **compartilhar/receber por link**
     (`#imp=`), **contagem ao sincronizar**, **detecção/validação de tom** e a
     compatibilidade com o nome antigo.
-    Falhou = sai com código ≠ 0 e lista o que quebrou. (~538 verificações na v0.68.0.)
+    Falhou = sai com código ≠ 0 e lista o que quebrou. (~540 verificações na v0.68.1.)
 - **Manual:** abra `louvai.html` no navegador (ou no celular) e percorra o fluxo.
 
 ---
@@ -202,6 +203,9 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
 - `.github/workflows/deploy.yml` — **Action de deploy** (Pages nativo): a cada push no `main`, copia
   `louvai.html`→`index.html` (+ `louvai.json`/`manifest.webmanifest`/`louvai-icons`) e publica no Pages.
   Requer *Settings ▸ Pages ▸ Source = GitHub Actions* (uma vez). Repo: `github.com/wesleywps/louvai`.
+  Actions em Node 24 desde a v0.68.1 (`checkout` v7, `configure-pages` v6, `upload-pages-artifact` v5,
+  `deploy-pages` v5). Se a publicação falhar sem mudança no workflow, rodar de novo pelo site
+  (Actions ▸ Re-run) — o `gh` não está instalado nesta máquina.
 - `scripts/publish.sh` — **`npm run deploy`**: faz backup do `louvai.json` vivo do remoto (fonte da
   verdade — só o app o edita), integra o remoto e faz o `git push` (dispara a Action). Ver memória
   `hosting-github-pages` e `validate-via-playwright`.
@@ -374,6 +378,10 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   `setImmersive`/`toggleImmersive`/`applyFullBtn`; botão flutuante `#pv-exitfull` p/ sair (+ Fullscreen API
   best-effort). `curSounding` guarda o Tom soante; `refreshPresentPos()` monta `#pv-pos` = "X de Y" (normal)
   ou "Tom X · n/total" (tela cheia). CSS em `#view-player.immersive …`.
+  ⚠️ **Tela cheia vencida (v0.68.1):** o sistema pode tirar a tela cheia (voltar do Android, Esc) com
+  o diagrama ou uma folha por cima; aí a entrada `full` fica presa embaixo da camada. O `navRender`
+  remove sozinho o `full` que volta ao topo com o `.immersive` desligado — senão sobrava um voltar
+  que não fazia nada.
 - **Ícone do app (v0.46.0/0.46.1):** no `<head>`, `<link rel=icon/apple-touch-icon/manifest>` apontam p/
   `louvai-icons/` e `manifest.webmanifest` (favicon na aba + tela inicial iOS/Android; **sem service worker**
   — só identidade). No cabeçalho da biblioteca, `.brandlogo` é o **SVG do logo inline** em `.brand` (não

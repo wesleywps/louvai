@@ -2,7 +2,7 @@
 
 App de cifras **offline-first** para ministério de música de igreja. Documento de
 acompanhamento: liga o que já foi construído (ver `CHANGELOG.md`) ao que vem a
-seguir. Atualizado até a **v0.68.0**.
+seguir. Atualizado até a **v0.68.1**.
 
 > **Nome:** o projeto nasceu como **Levita** e foi renomeado para **Louvai** na
 > v0.9.0 — "louvai" é convite a todos adorarem, sem remeter a uma classe
@@ -164,6 +164,8 @@ instalação complexa.
 | **v0.67.2** | correção | **No celular, o diagrama do acorde fechava no mesmo toque que o abria** (desde a v0.25.0; no computador funcionava). O *click* que o celular gera depois do toque caía no fundo recém-mostrado e o fechava. Agora o fundo só fecha se o toque começou nele. Achado na validação do plano de posições e confirmado no aparelho; regressão com **toque real**, não clique de mouse. |
 
 | **v0.68.0** | recurso | **O diagrama lê a cifra brasileira** (Inc. 1 do `PLANO-posicoes-acorde.md`): `C9` = nona adicionada, `4` = suspenso, `7+` = 7M, `°` = tétrade. Os 566 acordes sem diagrama e os ~245 com o diagrama de outro acorde (o `G4` saía Sol maior) foram resolvidos: **todo acorde do repertório tem pegada**. 504 formas novas conferidas por nota e por regra de tocabilidade; forma aberta achada pelo acorde, não pela grafia. Detecção de tom protegida: só 2 músicas mudam, ambas para melhor. |
+
+| **v0.68.1** | correção | **Voltar morto ao sair da tela cheia pelo sistema** (voltar do Android/Esc com o diagrama aberto): a entrada da tela cheia ficava presa embaixo do diagrama e o 2º voltar não fazia nada; agora ela sai sozinha quando volta ao topo. **Publicação:** o deploy da v0.68.0 falhou no GitHub, e as actions do workflow (em Node 20, descontinuado) foram atualizadas para as versões atuais. `package-lock` alinhado com o app. |
 
 > O detalhamento de cada versão está em `CHANGELOG.md`.
 
@@ -391,4 +393,4 @@ Backlog organizado por tema. A **ordem sugerida** está logo abaixo.
 O ritual de versão é o mesmo nos dois: CHANGELOG → `APP_VERSION` → commit + tag →
 sincronizar o `index.html` (distribuição pelo GitHub Pages).
 
-*Última atualização deste roteiro: v0.68.0.*
+*Última atualização deste roteiro: v0.68.1.*

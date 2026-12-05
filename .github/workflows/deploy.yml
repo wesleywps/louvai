@@ -25,7 +25,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Montar o site (index.html = louvai.html) + assets do app
         run: |
           mkdir -p _site
@@ -33,9 +33,11 @@ jobs:
           cp louvai.json _site/ 2>/dev/null || true
           cp manifest.webmanifest _site/ 2>/dev/null || true
           cp -r louvai-icons _site/ 2>/dev/null || true
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # Node 24 em todas (as versões antigas rodavam em Node 20, descontinuado). Desde a v4 o
+      # upload-pages-artifact não leva arquivos ocultos (com ponto no nome) — o _site não tem nenhum.
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

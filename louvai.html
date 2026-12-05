@@ -974,7 +974,7 @@ body.light .keyhint{color:#b45309}
    • Escalas/Setlists  (recência, lista, detalhe, editor, seletor, Apresentação)
    • Sheet & toast · Tema · Busca · Boot
    ========================================================================= */
-const APP_VERSION = "0.68.0";  // ← versão do app (ver CHANGELOG.md)
+const APP_VERSION = "0.68.1";  // ← versão do app (ver CHANGELOG.md)
 
 /* ---------- Música: notas e transposição ---------- */
 const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -2052,6 +2052,12 @@ function navRender(stack){
     if(dest&&view!==dest){ let at=-1; stack.forEach((e,i)=>{ if(e.t==="view"&&e.id===view) at=i; });
       navSync(at>=0?stack.slice(0,at+1):[{t:"view",id:view}],"replace"); return; }
     navStack=stack;
+    // Tela cheia vencida: o sistema tirou a tela cheia (voltar do Android, Esc) com uma camada por
+    // cima, e a entrada "full" ficou presa embaixo dela. Quando ela volta ao topo com o imersivo já
+    // desligado, sai sozinha — senão sobrava um voltar que não fazia nada (v0.68.1).
+    const topo=stack[stack.length-1];
+    if(topo&&topo.t==="full"&&!$("#view-player").classList.contains("immersive"))
+      Promise.resolve().then(()=>navCloseTop(e=>e.t==="full"));
   } finally { navApplying=false; }
 }
 /* Confirmação antes de sair do app (v0.58.0): na lista, o primeiro voltar NÃO sai — avisa

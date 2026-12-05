@@ -8,6 +8,27 @@ mudança grande/incompatível. A versão atual aparece dentro do app, ao lado do
 
 ---
 
+## v0.68.1 — Correção: voltar morto ao sair da tela cheia pelo sistema; publicação atualizada
+**Correção (achado da validação do `PLANO-posicoes-acorde.md`, existia desde a tela cheia).**
+- **O voltar que não fazia nada.** Na Apresentação em tela cheia, com o diagrama de um acorde aberto,
+  sair da tela cheia **pelo sistema** (voltar do Android, Esc no computador) deixava uma entrada morta
+  na pilha do voltar. O 1º voltar fechava o diagrama, e o 2º não fazia nada.
+  - **Causa:** a tela cheia é uma camada da pilha do voltar, e o diagrama fica por cima dela. O sistema
+    sai da tela cheia sem avisar a pilha, e o app não conseguia tirar a entrada da tela cheia, que
+    estava embaixo do diagrama.
+  - **Correção:** quando essa entrada volta ao topo com a tela cheia já desligada, ela sai sozinha. O
+    1º voltar fecha o diagrama, e o 2º sai da Apresentação. Vale também para folhas abertas por cima.
+  - **Regressão:** teste com tela cheia de verdade, saindo dela pelo sistema e voltando duas vezes.
+    Falhava antes da correção.
+- **Publicação.** O deploy da v0.68.0 falhou no último passo (`No artifacts named "github-pages"`),
+  e as 4 actions do workflow rodavam em Node 20, já descontinuado. Elas foram atualizadas para as
+  versões atuais (`checkout` v7, `configure-pages` v6, `upload-pages-artifact` v5 e `deploy-pages` v5).
+  As notas de versão foram conferidas: nenhuma mudança afeta o site publicado.
+- **Arrumação:** o `package-lock.json` estava parado na versão 0.28.0. Agora acompanha o app.
+- **540 verificações** (2 novas).
+
+---
+
 ## v0.68.0 — O diagrama lê a cifra brasileira — e todo acorde do repertório tem pegada
 **Recurso + correção (Incremento 1 do `PLANO-posicoes-acorde.md`).** Medido no repertório da equipe
 (70 músicas, 6.014 acordes): **566 ocorrências não tinham diagrama** (quase todas `C9`, `D9`, `A9`…)

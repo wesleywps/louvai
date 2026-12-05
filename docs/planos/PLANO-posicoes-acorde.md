@@ -370,7 +370,11 @@ O `id` é a sequência de casas (`x-x-3-2-1-1`), sem depender da posição na li
    com `Cdim7`. No player, o acorde exibido já é a forma com capô (`ctxShape`), então a escolha é
    sobre a forma da mão.
 
-## 2.5 Sair da tela cheia pelo sistema com uma camada aberta (bug que já existe)
+## 2.5 Sair da tela cheia pelo sistema com uma camada aberta — ✅ antecipado na v0.68.1
+> **Entregue antes do Inc. 2** (v0.68.1), com outra solução: em vez de segurar o imersivo ligado, o
+> `navRender` remove sozinho a entrada `full` que volta ao topo com o imersivo desligado. Assim o 1º
+> voltar fecha a camada e o 2º sai da Apresentação. O texto abaixo é o diagnóstico original.
+
 No Android, o voltar sai do fullscreen **sem** `popstate`; no desktop, o Esc faz o mesmo. O
 `fullscreenchange` chama `setImmersive(false)`, mas o `navCloseTop(top.t==="full")` falha se houver um
 `diag` ou um `sheet` por cima. Resultado: a pilha fica `…player > full > sheet` com o imersivo já

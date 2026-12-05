@@ -2409,6 +2409,26 @@ const navFullOff = await pageNav.evaluate(() => document.getElementById("view-pl
 ok(navFullOn && !navFullOff && await navVis("#view-player"),
   "Tela cheia: o voltar sai da tela cheia e MANTÉM a Apresentação aberta");
 
+// (e2) v0.68.1 — sair da tela cheia PELO SISTEMA (voltar do Android, Esc no computador) com o diagrama
+// aberto por cima deixava um "voltar morto": a entrada da tela cheia ficava presa embaixo do diagrama.
+await navFresh();
+await pageNav.locator("#tab-escalas").click(); await pageNav.waitForTimeout(250);
+await pageNav.locator(".escard").first().click(); await pageNav.waitForTimeout(280);
+await pageNav.locator("#es-present").click(); await pageNav.waitForTimeout(400);
+await pageNav.locator("#pv-full").click(); await pageNav.waitForTimeout(500);
+await pageNav.locator("#p-body .chord").first().click(); await pageNav.waitForTimeout(300);
+const fsSistemaAntes = await pageNav.evaluate(() => ({ fs: !!document.fullscreenElement,
+  diag: !document.getElementById("chorddiag").classList.contains("hidden") }));
+await pageNav.evaluate(() => document.exitFullscreen());   // o sistema tira a tela cheia: não há popstate
+await pageNav.waitForTimeout(400);
+await pageNav.goBack(); await pageNav.waitForTimeout(500);
+const fsSistema1 = await pageNav.evaluate(() => ({ diag: !document.getElementById("chorddiag").classList.contains("hidden"),
+  full: navStack.some(e => e.t === "full"), view }));
+await pageNav.goBack(); await pageNav.waitForTimeout(450);
+ok(fsSistemaAntes.fs && fsSistemaAntes.diag && !fsSistema1.diag && !fsSistema1.full && fsSistema1.view === "player",
+  "Tela cheia saída pelo sistema com o diagrama aberto: o 1º voltar fecha o diagrama e não sobra entrada morta");
+ok(await navVis("#view-escala"), "… e o 2º voltar sai da Apresentação (antes não fazia nada)");
+
 // (f) diagrama de acorde (fora do funil das folhas) também é uma camada
 await navFresh();
 await pageNav.locator(".songcard").first().click(); await pageNav.waitForTimeout(280);
