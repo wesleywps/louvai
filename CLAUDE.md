@@ -125,7 +125,7 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     Modo Página, menu de estrutura, Wake Lock, **compartilhar/receber por link**
     (`#imp=`), **contagem ao sincronizar**, **detecção/validação de tom** e a
     compatibilidade com o nome antigo.
-    Falhou = sai com código ≠ 0 e lista o que quebrou. (~329 verificações.)
+    Falhou = sai com código ≠ 0 e lista o que quebrou. (~522 verificações na v0.67.1.)
 - **Manual:** abra `louvai.html` no navegador (ou no celular) e percorra o fluxo.
 
 ---
@@ -325,9 +325,9 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   Para largar o Pages: estender `ghRepoFromUrl` p/ `github.com/owner/repo` + repo público + abrir mão
   do fallback. Detalhe em `PLANO-repertorio-link.md`.
 - **Auto-sync ao abrir/voltar (v0.37.0–v0.38.0):** `settings.autoPull` (toggle `#auto-pull` no cartão
-  *Baixar*, **off por padrão**). Boot chama `maybeAutoPull()` → `pullRepo({silent:true})`; o
-  `visibilitychange` (voltar pro app) chama `maybeAutoPull({throttle:true})` com cooldown de 1 min
-  (`AUTO_SYNC_COOLDOWN`/`lastAutoSync`) p/ não martelar a rede. O `silent` se propaga por
+  *Baixar*; nasceu **off por padrão** e passou a nascer **ligado** na v0.64.0 — ver `autoPullOn()`).
+  Boot chama `maybeAutoPull()` → `pullRepo({silent:true})`; o `visibilitychange` (voltar pro app)
+  chama `maybeAutoPull({throttle:true})` com cooldown de 1 min (`AUTO_SYNC_COOLDOWN`/`lastAutoSync`) p/ não martelar a rede. O `silent` se propaga por
   `importJSON(text,{silent})` → `doImport(...,policy,{silent})`: sem skeleton, **pula a folha de
   conflito** (usa `"mine"` — não duplica, remapeia a escala), sem toast de erro offline; avisa só
   quando há novidade. **Idempotente**. `#imp=` em importação tem prioridade.
@@ -337,8 +337,8 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   padrão derivado. `pullRepo`/`maybeAutoPull`/`publishRepo` usam `effectiveRepoUrl()` — o membro abre o app
   hospedado e puxa/sincroniza **sem colar link** (funciona em qualquer fork, sem URL cravada). `openRepoSheet`
   pré-preenche `#repo-url` com o padrão (transparência); `repoUrlFromField()` trata **campo == padrão como
-  "sem override"** → `settings.repoUrl` fica `""` e a derivação não congela (fork-safe). **Auto-sync segue
-  opt-in.** Reusa `ghRepoFromUrl` (o padrão derivado serve pro publish). Ver memória `default-repo-url`.
+  "sem override"** → `settings.repoUrl` fica `""` e a derivação não congela (fork-safe). Reusa
+  `ghRepoFromUrl` (o padrão derivado serve pro publish). Ver memória `default-repo-url`.
 - **Tela cheia da Apresentação (v0.44.0; barra fina v0.48.1):** classe `.immersive` em `#view-player`;
   na v0.44.0 escondia tudo, agora mostra a barra **ULTRA-FINA** (Título · Tom · posição), **sem botões**.
   `setImmersive`/`toggleImmersive`/`applyFullBtn`; botão flutuante `#pv-exitfull` p/ sair (+ Fullscreen API
@@ -599,8 +599,17 @@ editor **e** salvar o tom transposto no player (`transposeBody`, v0.53.0), **tem
 luz) + **brilho dos acordes** reduzido/desligável (v0.54.0), correção da sobreposição do chip do acorde
 (v0.55.0), **quebra de linha automática** ao ampliar — a cifra não some pro lado (v0.56.0) — e o
 **botão voltar do celular navegando dentro do app** (fecha folha/diagrama/tela cheia → sai da cifra →
-volta pra lista; v0.57.0, desenho validado adversarialmente antes de codar). *Follow-up
-de campo aberto:* salvar o tom **na escala** (`it.key`), o gesto do ensaio.
+volta pra lista; v0.57.0, desenho validado adversarialmente antes de codar), com **aviso antes de
+sair do app** (v0.58.0–v0.58.3).
+**Frente "excluir e sincronizar" (v0.59.0–v0.67.1, toda pautada por reporte de campo):** excluir
+cifra/escala **deslizando o card** (v0.59.0) com **lápides** que propagam a exclusão para a equipe
+(v0.60.0); tirar a música da **ordem do culto** pelo mesmo deslize (v0.61.0); voltar do editor
+**preservando a Apresentação** e o logo levando à lista (v0.62.0–v0.62.1); topo sem o importar
+redundante e folha do Repertório na ordem de uso (v0.63.0); **puxar a lista para atualizar** e
+auto-sync **ligado por padrão** (v0.64.0); **"usar as da nuvem"** no conflito de título (v0.65.0);
+**"substituir tudo pelo da nuvem"** p/ aparelhos divergentes (v0.66.0); e o **aviso do que a equipe
+ainda não tem** — publicar ou enviar ao líder (v0.67.0–v0.67.1). *Follow-up de campo aberto:* salvar
+o tom **na escala** (`it.key`), o gesto do ensaio.
 Ver os `PLANO-*.md`.
 Ver `ROTEIRO-louvai.md` (seções 4 e 5). **Próximo passo imediato:**
 1. ✅ **Validação visual no celular** (dark/light) — **concluída (2026-06-26)**; o app está **em teste de
@@ -613,10 +622,10 @@ Ver `ROTEIRO-louvai.md` (seções 4 e 5). **Próximo passo imediato:**
 3. ✅ **Repositório já configurado por padrão** (combinado 2026-06-19, **entregue na v0.45.0**) — o
    `repoUrl` é derivado do próprio endereço (`new URL("louvai.json", location.href)`) quando não há link
    colado: o membro abre o app hospedado e já puxa/sincroniza **sem colar nada** (link explícito tem
-   prioridade; auto-sync opt-in). `deriveRepoUrl`/`defaultRepoUrl`/`effectiveRepoUrl`/`repoUrlFromField`.
+   prioridade; auto-sync ligado por padrão desde a v0.64.0). `deriveRepoUrl`/`defaultRepoUrl`/`effectiveRepoUrl`/`repoUrlFromField`.
 4. ✅ **Excluir cifra/escala** (`PLANO-excluir.md`) — **concluído**: Inc. 1 na v0.59.0 (deslize +
-   confirmação + desfazer) e Inc. 2 na v0.60.0 (**lápides**: a exclusão não volta no sincronizar e
-   se propaga para a equipe).
+   confirmação + desfazer), Inc. 2 na v0.60.0 (**lápides**: a exclusão não volta no sincronizar e
+   se propaga para a equipe) e Inc. 3 na v0.61.0 (tirar a música da ordem do culto).
 5. **PWA instalável** — fecha o offline do app hospedado e **encerra a regra "arquivo único"**
    (ver seção "Horizonte"). *(A acessibilidade contínua da análise — `:focus-visible`, `--muted` no
    dark, alvo da `.chip` ≥44px — foi **entregue na v0.43.2**.)*
