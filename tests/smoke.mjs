@@ -587,6 +587,87 @@ ok((await medePrevia()).faixas === 0 && await pagePrevia.locator("#previa-toggle
   "Prévia: o ajuste desligado fica lembrado ao reabrir o app");
 await ctxPrevia.close();
 
+// ===== v0.72.0 — Apagar todo o repertório =====
+const cifraZerar = (id, title) => ({ id, title, artist: "", key: "G", capo: 0, tags: [], updatedAt: 1000, body: "G  D\nletra " + id });
+let nuvemZerar = { type: "louvai-full", version: 1, app: "0.70.0", deleted: [],
+  // z3 repete o título de z2: o sincronismo silencioso não a entrega (é como a nuvem real)
+  songs: [cifraZerar("z1", "Primeira"), cifraZerar("z2", "Galileu"), cifraZerar("z3", "Galileu")],
+  escalas: [{ id: "ze", title: "Domingo", date: "2026-09-13", updatedAt: 1000, items: [{ kind: "song", songId: "z1" }] }] };
+let semInternetZerar = false, demoraDaNuvemZerar = 300;
+const aparelhoZerar = async () => {
+  const contexto = await browser.newContext({ viewport: { width: 412, height: 780 } });
+  await contexto.route("https://louvai-teste.example/**", async rota => {
+    if (semInternetZerar) return rota.abort();
+    await new Promise(r => setTimeout(r, demoraDaNuvemZerar));
+    return rota.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(nuvemZerar) });
+  });
+  const p = await contexto.newPage();
+  p.on("pageerror", e => jsErrors.push("apagar tudo: " + e.message));
+  await p.goto(APP_URL); await p.waitForTimeout(400);
+  await p.evaluate(() => { songs = []; saveSongs(); settings.autoPull = false; settings.repoUrl = "https://louvai-teste.example/louvai.json"; saveSettings(); renderLibrary(); });
+  return p;
+};
+const sincronizaZerar = p => p.evaluate(() => pullRepo({ silent: true }));
+const estadoZerar = p => p.evaluate(() => ({ cifras: songs.map(s => s.id).sort().join(), escalas: escalas.length,
+  marcas: deleted.map(t => t.id).sort().join(), cards: document.querySelectorAll("#songlist .songcard").length }));
+const abreApagarTudo = async p => {
+  await p.locator("#backupBtn").click(); await p.waitForTimeout(350);
+  await p.locator("#sheet-body .sheetitem.danger", { hasText: "Apagar todo o repertório" }).click(); await p.waitForTimeout(400);
+};
+const confirmaApagarTudo = async p => {
+  const baixando = p.waitForEvent("download");
+  await p.locator("#confirm-ok").click();
+  return (await baixando).path();
+};
+const liderZerar = await aparelhoZerar(), membroZerar = await aparelhoZerar();
+await sincronizaZerar(liderZerar); await sincronizaZerar(membroZerar);
+await membroZerar.evaluate(() => { songs.push({ id: "so-dele", title: "Só no celular dele", key: "C", capo: 0, tags: [], updatedAt: Date.now(), body: "C\nla" }); saveSongs(); });
+await abreApagarTudo(liderZerar);
+const avisoZerar = await liderZerar.locator("#confirmdlg").innerText();
+ok(/2 cifras e 1 escala/.test(avisoZerar) && /backup/i.test(avisoZerar) && /equipe/.test(avisoZerar),
+  "Apagar tudo: a confirmação diz quanto sai, que há backup e que a equipe só perde ao publicar");
+await liderZerar.locator("#confirm-cancel").click(); await liderZerar.waitForTimeout(400);
+ok((await estadoZerar(liderZerar)).cifras === "z1,z2", "Apagar tudo: cancelar não apaga nada");
+demoraDaNuvemZerar = 2000;   // a resposta precisa chegar DEPOIS do toque em DESFAZER
+await abreApagarTudo(liderZerar);
+const arquivoZerar = await confirmaApagarTudo(liderZerar);
+const backupZerar = JSON.parse(readFileSync(arquivoZerar, "utf8"));
+ok(backupZerar.songs.length === 2 && backupZerar.escalas.length === 1, "Apagar tudo: baixa antes um backup com as cifras e as escalas");
+const zerado = await estadoZerar(liderZerar);
+ok(zerado.cifras === "" && zerado.escalas === 0 && zerado.cards === 0, "Apagar tudo: cifras e escalas saem do aparelho e da tela");
+await liderZerar.locator("#toast .toastact").click(); await liderZerar.waitForTimeout(2300);
+demoraDaNuvemZerar = 300;
+const desfeitoZerar = await estadoZerar(liderZerar);
+ok(desfeitoZerar.cifras === "z1,z2" && desfeitoZerar.escalas === 1 && desfeitoZerar.cards === 2 && desfeitoZerar.marcas === "",
+  "Apagar tudo: DESFAZER devolve tudo e não deixa marca de exclusão, mesmo com a nuvem respondendo depois");
+semInternetZerar = true;
+await abreApagarTudo(liderZerar); await confirmaApagarTudo(liderZerar); await liderZerar.waitForTimeout(500);
+ok((await estadoZerar(liderZerar)).marcas === "z1,z2,ze", "Apagar tudo: sem internet, marca o que havia no aparelho");
+await liderZerar.locator("#toast .toastact").click(); await liderZerar.waitForTimeout(400);
+semInternetZerar = false;
+await abreApagarTudo(liderZerar); await confirmaApagarTudo(liderZerar); await liderZerar.waitForTimeout(900);
+await sincronizaZerar(liderZerar);
+const ressincronizado = await estadoZerar(liderZerar);
+ok(ressincronizado.cifras === "" && ressincronizado.escalas === 0,
+  "Apagar tudo: sincronizar não traz nada de volta, nem a cifra de título repetido que o aparelho nunca tinha recebido");
+await liderZerar.reload(); await liderZerar.waitForTimeout(500);
+ok((await estadoZerar(liderZerar)).cards === 0, "Apagar tudo: ao reabrir continua vazio (a cifra de exemplo não volta)");
+await abreApagarTudo(liderZerar);
+ok(!(await liderZerar.evaluate(() => document.getElementById("confirmdlg").classList.contains("show"))), "Apagar tudo: com o repertório vazio, só avisa");
+nuvemZerar = await liderZerar.evaluate(() => fullEnvelope());
+await sincronizaZerar(membroZerar);
+const membroDepois = await estadoZerar(membroZerar);
+ok(membroDepois.cifras === "so-dele" && membroDepois.escalas === 0,
+  "Apagar tudo: publicado, sai também do celular da equipe, e a cifra que só existia lá fica");
+await liderZerar.locator("#fileInput").setInputFiles(arquivoZerar); await liderZerar.waitForTimeout(500);
+ok((await estadoZerar(liderZerar)).cifras === "z1,z2", "Apagar tudo: o backup baixado restaura o repertório");
+nuvemZerar = await liderZerar.evaluate(() => fullEnvelope());
+await sincronizaZerar(membroZerar);
+const membroRestaurado = await estadoZerar(membroZerar);
+ok(membroRestaurado.cifras === "so-dele,z1,z2" && membroRestaurado.escalas === 1,
+  "Apagar tudo: o que o líder restaurou e publicou volta também para a equipe");
+await liderZerar.context().close(); await membroZerar.context().close();
+
 // ===== v0.21.0 — Compartilhar por link (auto-importável, serverless) =====
 // round-trip dos helpers: packData→unpackData devolve o JSON idêntico (gzip ou fallback)
 const rt = await page.evaluate(async () => {
@@ -3523,8 +3604,8 @@ const folha = await pageDel.evaluate(() => ({
 }));
 ok(/^Atualizar repertório$/.test((folha.itens[0] || "").trim()) && /nuvem/i.test(folha.itens[1] || ""),
   `A folha começa pelo dia a dia: "${folha.itens[0]}" (configurar a nuvem vem depois)`);
-ok(folha.itens.length === 5 && /arquivo/i.test(folha.itens[4] || ""),
-  "Importar/restaurar de arquivo é o último item (uso raro, mas alcançável e com rótulo em texto)");
+ok(folha.itens.length === 6 && /arquivo/i.test(folha.itens[4] || "") && /^Apagar todo/.test(folha.itens[5] || ""),
+  "Importar/restaurar de arquivo vem no fim (uso raro, mas com rótulo em texto), e apagar tudo é o último");
 // o caminho de importar continua funcionando de ponta a ponta (sem abrir o seletor nativo)
 await pageDel.evaluate(() => { window.__abriu = false; document.getElementById("fileInput").click = () => { window.__abriu = true; }; });
 await pageDel.locator("#sheet-body .sheetitem").nth(4).click(); await pageDel.waitForTimeout(400);

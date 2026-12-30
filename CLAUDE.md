@@ -126,7 +126,7 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     Modo Página, menu de estrutura, Wake Lock, **compartilhar/receber por link**
     (`#imp=`), **contagem ao sincronizar**, **detecção/validação de tom** e a
     compatibilidade com o nome antigo.
-    Falhou = sai com código ≠ 0 e lista o que quebrou. (~597 verificações na v0.71.0.)
+    Falhou = sai com código ≠ 0 e lista o que quebrou. (~609 verificações na v0.72.0.)
 - **Manual:** abra `louvai.html` no navegador (ou no celular) e percorra o fluxo.
 
 ---
@@ -570,6 +570,13 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   devolve na **mesma posição** (`splice(idx,0,item)`). ⚠️ **`user-select:none` + `dragstart` barrado
   no `.swipewrap` são obrigatórios**: com texto selecionado na página, arrastar dispara o **arrasto
   nativo** do navegador → `pointercancel` → o deslize morre no meio.
+- **Apagar todo o repertório (v0.72.0):** último item (vermelho) da folha Repertório → `apagarRepertorio`
+  (confirma com a contagem) → `doApagarRepertorio`: `download` do `fullEnvelope` **antes** de apagar (se
+  falhar, nada é apagado), uma lápide por item, `toastAction` de DESFAZER por 10 s. `marcaOQueSoEstaNaNuvem`
+  marca também o que está só na nuvem: o sync silencioso **pula título repetido** (66 das 70 num aparelho que só
+  sincroniza), e essas entrariam sozinhas depois. A resposta pode chegar após o DESFAZER, daí o `aindaVale()`.
+  ⚠️ **Importar o que tem lápide põe `updatedAt=at+1`** (`mergeSongs`/`mergeEscala`): só tirar a marca daqui não
+  basta, porque os celulares da equipe guardam a mesma marca e barrariam a cifra restaurada.
 - **Lápides / exclusão que vale para a equipe (v0.60.0):** `deleted` (`LS_DEL`) = lista de
   `{id,k,at}` — **só a marca**; o objeto sai de `songs`/`escalas` de verdade (nada de registro morto
   no `louvai.json`). `tomb`/`untomb`/`tombAt`, `purgeTombstones` (TTL **180 dias** `TOMB_TTL` + teto
@@ -700,7 +707,7 @@ repertório (v0.68.0); voltar morto na tela cheia + deploy em Node 24 (v0.68.1);
 folha "Todas as posições" e **memória da posição** (v0.69.0); e o **baixo do acorde com barra**
 (v0.70.0).
 **Virada de página (v0.71.0, `PLANO-virada-antecipada.md`):** a prévia da próxima página, nascida do estudo
-arquivado da escuta pelo microfone. *Follow-up de campo aberto:* salvar o tom **na escala** (`it.key`), o gesto do ensaio.
+arquivado da escuta pelo microfone. **v0.72.0:** apagar todo o repertório, com backup antes. *Follow-up de campo aberto:* salvar o tom **na escala** (`it.key`), o gesto do ensaio.
 Ver os `PLANO-*.md`.
 Ver `ROTEIRO-louvai.md` (seções 4 e 5). **Próximo passo imediato:**
 1. ✅ **Validação visual no celular** (dark/light) — **concluída (2026-06-26)**; o app está **em teste de

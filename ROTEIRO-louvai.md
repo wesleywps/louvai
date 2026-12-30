@@ -2,7 +2,7 @@
 
 App de cifras **offline-first** para ministério de música de igreja. Documento de
 acompanhamento: liga o que já foi construído (ver `CHANGELOG.md`) ao que vem a
-seguir. Atualizado até a **v0.71.0**.
+seguir. Atualizado até a **v0.72.0**.
 
 > **Nome:** o projeto nasceu como **Levita** e foi renomeado para **Louvai** na
 > v0.9.0 — "louvai" é convite a todos adorarem, sem remeter a uma classe
@@ -173,6 +173,8 @@ instalação complexa.
 
 | **v0.71.0** | recurso | **Prévia da próxima página** (`PLANO-virada-antecipada.md`): no Modo Página, o fim da página mostra os versos que abrem a seguinte, e dá para virar enquanto eles são cantados, sem acertar o instante. Até 2 versos e no máximo 20% da página; tocar na faixa sempre avança; ajuste no ⚙ Leitura (ligado). |
 
+| **v0.72.0** | recurso | **Apagar todo o repertório** (cifras e escalas) pela folha Repertório: baixa um backup completo antes, tem DESFAZER e só sai da equipe quando o líder publica. **Correção junto:** restaurar um backup do que foi excluído agora chega à equipe (a marca de exclusão dos outros celulares barrava). |
+
 > O detalhamento de cada versão está em `CHANGELOG.md`.
 
 ---
@@ -249,6 +251,7 @@ Backlog organizado por tema. A **ordem sugerida** está logo abaixo.
 - [x] **Backup com rede de segurança:** data do último backup, "há mudanças desde então",
   lembrete ativo (pontinho no ↥ + toast ao abrir quando atrasado) e "Restaurar de um
   arquivo" claro. *(entregue na v0.23.0 — backup local; nuvem é fase online)*
+- [x] **Apagar todo o repertório** de uma vez, com backup baixado antes e DESFAZER. *(entregue na v0.72.0)*
 - [ ] **Migrar de localStorage para IndexedDB** (mais espaço e robustez).
 
 ### Tema B — Uso ao vivo / palco
@@ -407,4 +410,4 @@ Backlog organizado por tema. A **ordem sugerida** está logo abaixo.
 O ritual de versão é o mesmo nos dois: CHANGELOG → `APP_VERSION` → commit + tag →
 sincronizar o `index.html` (distribuição pelo GitHub Pages).
 
-*Última atualização deste roteiro: v0.71.0.*
+*Última atualização deste roteiro: v0.72.0.*

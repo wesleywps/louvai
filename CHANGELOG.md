@@ -8,6 +8,29 @@ mudança grande/incompatível. A versão atual aparece dentro do app, ao lado do
 
 ---
 
+## v0.72.0 — Apagar todo o repertório de uma vez, com backup antes
+**Recurso.** Recomeçar o repertório exigia excluir música por música. Agora a folha **Repertório** tem, no fim,
+**"Apagar todo o repertório…"**, que tira as cifras **e** as escalas do aparelho.
+- **Rede de segurança:** a confirmação diz quantas cifras e escalas saem; o app **baixa um backup completo antes
+  de apagar**; e o aviso traz **DESFAZER** por 10 segundos. Depois disso, o arquivo baixado restaura tudo em
+  *Importar/restaurar de um arquivo*.
+- **Para a equipe, só ao publicar:** cada item apagado deixa a marca de exclusão de sempre. O repertório não
+  volta ao sincronizar, e sai dos celulares da equipe quando o líder publica. O que só existe no celular de
+  alguém, sem nunca ter sido publicado, continua lá.
+- **Cifra que o aparelho nunca tinha recebido:** a sincronização automática pula títulos repetidos (no nosso
+  repertório, quem só sincroniza recebe 66 das 70). Ao apagar tudo, essas cifras entrariam na sincronização
+  seguinte; por isso o app também marca o que está só na nuvem, quando há internet.
+
+**Correção: restaurar um backup agora chega à equipe.** Quem importava de volta algo já excluído via a música no
+próprio aparelho, mas a marca de exclusão guardada nos outros celulares a barrava. A importação passa a deixar o
+item mais novo que a marca.
+
+- **Testes:** nuvem e dois aparelhos simulados (líder e membro): cancelar, backup, desfazer com a nuvem
+  respondendo depois, sem internet, sincronizar de novo, reabrir, publicar e restaurar. **609 verificações**
+  (12 novas).
+
+---
+
 ## v0.71.0 — A página mostra o começo da próxima: dá para virar sem acertar o instante
 **Recurso (`PLANO-virada-antecipada.md`).** No Modo Página, a próxima linha só aparecia depois do toque, e
 era preciso virar no instante exato. No repertório, 93% das viradas caem no meio de uma seção, com as mãos no

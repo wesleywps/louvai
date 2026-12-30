@@ -1019,7 +1019,7 @@ body.light .keyhint{color:#b45309}
    • Escalas/Setlists  (recência, lista, detalhe, editor, seletor, Apresentação)
    • Sheet & toast · Tema · Busca · Boot
    ========================================================================= */
-const APP_VERSION = "0.71.0";  // ← versão do app (ver CHANGELOG.md)
+const APP_VERSION = "0.72.0";  // ← versão do app (ver CHANGELOG.md)
 
 /* ---------- Música: notas e transposição ---------- */
 const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -2164,6 +2164,47 @@ function doDeleteEscala(id){
   toastAction("Escala excluída","DESFAZER",()=>{
     untomb(id); escalas.push(removida); saveEscalas(); renderEscalas(); renderLibrary(); toast("Escala restaurada","ok");
   });
+}
+
+/* ---------- Apagar todo o repertório (v0.72.0) ----------
+   Uma marca de exclusão por item, como na exclusão avulsa: sem ela, a próxima sincronização traria
+   tudo de volta. O arquivo de backup sai ANTES porque o DESFAZER do toast dura poucos segundos. */
+function apagarRepertorio(){
+  if(!songs.length && !escalas.length){ toast("O repertório já está vazio","warn"); return; }
+  confirmDialog({ title:"Apagar todo o repertório?", okLabel:"Baixar backup e apagar",
+    lines:["Saem deste aparelho "+pl(songs.length,"cifra","cifras")+" e "+pl(escalas.length,"escala","escalas")+".",
+           "O backup é baixado antes. Para voltar atrás depois, use Importar/restaurar de um arquivo.",
+           DELETE_SYNC_NOTE],
+    onOk:doApagarRepertorio });
+}
+function doApagarRepertorio(){
+  const antes=JSON.parse(JSON.stringify({songs,escalas,deleted})), quando=Date.now();
+  try{ download("louvai-antes-de-apagar-"+todayISO()+".json",JSON.stringify(fullEnvelope())); }
+  catch(e){ toast("Não consegui gerar o backup. Nada foi apagado.","err"); return; }
+  let desfeito=false;
+  songs.forEach(s=>tomb(s.id,"s",quando)); escalas.forEach(e=>tomb(e.id,"e",quando));
+  songs=[]; escalas=[]; editEscala=null; escalaCtx=null; currentEscalaId=null;
+  activeTag=null;                       // sem cifras não há etiquetas na tela para tirar o filtro
+  saveSongs(); saveEscalas(); recordBackup();
+  renderLibrary(); renderEscalas();
+  marcaOQueSoEstaNaNuvem(quando,()=>!desfeito);
+  toastAction("Repertório apagado","DESFAZER",()=>{
+    desfeito=true;
+    songs=antes.songs; escalas=antes.escalas; deleted=antes.deleted;
+    saveSongs(); saveEscalas(); saveDeleted(); renderLibrary(); renderEscalas();
+    toast("Repertório restaurado","ok");
+  },10000);
+}
+/* O sincronismo silencioso pula cifra de título repetido, então a nuvem pode ter cifras que este
+   aparelho nunca recebeu: sem marca, elas entrariam sozinhas depois de apagar tudo. */
+async function marcaOQueSoEstaNaNuvem(quando,aindaVale){
+  const url=effectiveRepoUrl(); if(!url) return;
+  let nuvem; try{ nuvem=JSON.parse(await getRepoText(url)); }catch(e){ return; }
+  if(!aindaVale() || !nuvem) return;
+  const marca=(daNuvem,daqui,tipo)=>(Array.isArray(daNuvem)?daNuvem:[]).forEach(x=>{
+    if(x && x.id && !daqui.some(y=>y.id===x.id)) tomb(x.id,tipo,quando);
+  });
+  marca(nuvem.songs,songs,"s"); marca(nuvem.escalas,escalas,"e");
 }
 
 function demoSong(){
@@ -3588,6 +3629,7 @@ $("#backupBtn").onclick=()=>{
       shareLink(env,"Repertório Louvai",sendFile);
     }},
     {ic:icon("upload"),label:"Importar/restaurar de um arquivo (.json)",fn:()=>{closeSheet();$("#fileInput").click();}},
+    {ic:icon("trash-2"),label:"Apagar todo o repertório…",danger:true,fn:()=>{closeSheet();apagarRepertorio();}},
   ],backupNote());
 };
 
@@ -3954,8 +3996,9 @@ function mergeSongs(arr, policy, viaSync){
     s.tags=s.tags||[]; s.capo=s.capo||0; s.updatedAt=s.updatedAt||Date.now();
     // lápide (v0.60.0): no SYNC, o que chega igual ou mais velho que a marca NÃO ressuscita.
     // Editado depois da exclusão vence — e a marca cai (alguém quis a música de volta).
-    // Importar um arquivo/link é gesto explícito: vence sempre.
-    if(s.id){ const at=tombAt(s.id); if(at){ if(viaSync && (s.updatedAt||0)<=at) return; untomb(s.id); } }
+    // Importar um arquivo/link é gesto explícito: vence sempre — e a data passa da marca (v0.72.0),
+    // senão a cifra restaurada aqui seria barrada nos aparelhos da equipe, que guardam a mesma marca.
+    if(s.id){ const at=tombAt(s.id); if(at){ if((s.updatedAt||0)<=at){ if(viaSync) return; s.updatedAt=at+1; } untomb(s.id); } }
     const ex=s.id&&songs.find(x=>x.id===s.id);
     // sobrescreve com updatedAt ≥ (nuvem ganha empate), mas só CONTA como atualizada se for
     // ESTRITAMENTE mais nova — senão re-puxar o mesmo snapshot (timestamps iguais) "criaria" novidade
@@ -4038,7 +4081,7 @@ function importJSON(text, opts){
 function mergeEscala(inc, remap, viaSync){
   if(!inc) return "";
   inc.updatedAt=inc.updatedAt||Date.now();
-  if(inc.id){ const at=tombAt(inc.id); if(at){ if(viaSync && (inc.updatedAt||0)<=at) return ""; untomb(inc.id); } }
+  if(inc.id){ const at=tombAt(inc.id); if(at){ if((inc.updatedAt||0)<=at){ if(viaSync) return ""; inc.updatedAt=at+1; } untomb(inc.id); } }
   if(Array.isArray(inc.items)) inc.items.forEach(it=>{ if(it&&it.songId&&remap&&remap[it.songId]) it.songId=remap[it.songId]; });
   const ix=inc.id?escalas.findIndex(x=>x.id===inc.id):-1;
   if(ix>=0){ if((inc.updatedAt||0)>=(escalas[ix].updatedAt||0)){ const upd=(inc.updatedAt||0)>(escalas[ix].updatedAt||0); escalas[ix]=inc; return upd?"upd":""; } return ""; }   // só conta "upd" se ESTRITAMENTE mais nova (re-pull idêntico = sem novidade, v0.42.1)
