@@ -8,6 +8,31 @@ mudança grande/incompatível. A versão atual aparece dentro do app, ao lado do
 
 ---
 
+## v0.71.0 — A página mostra o começo da próxima: dá para virar sem acertar o instante
+**Recurso (`PLANO-virada-antecipada.md`).** No Modo Página, a próxima linha só aparecia depois do toque, e
+era preciso virar no instante exato. No repertório, 93% das viradas caem no meio de uma seção, com as mãos no
+instrumento. Agora o fim da página traz, numa faixa, **os versos que abrem a página seguinte**: a pessoa segue
+lendo ali e vira em qualquer momento enquanto os canta.
+- **Até 2 versos** (com os acordes e o título da seção), ocupando no máximo **20% da página**. No celular em pé
+  são 4,8 viradas por música em vez de 4,1. Com o celular deitado quase nunca há espaço, e a faixa não aparece:
+  sem esse teto, as viradas subiriam até 68%.
+- **Tocar na faixa sempre avança**, também do lado esquerdo e em cima de um acorde (no resto da cifra, tocar no
+  acorde continua abrindo o diagrama).
+- **Ajuste "Prévia da próxima página"** no ⚙ Leitura: ligado, só no Modo Página, lembrado no aparelho.
+- **É uma cópia, e o app a trata como tal:** a ☰ Estrutura não repete a seção e o leitor de tela não lê o trecho
+  duas vezes.
+- **Velocidade:** a primeira versão triplicava o tempo de abrir a cifra, porque media a faixa na tela a cada
+  verso. As alturas passaram a ser medidas de uma vez: nas 12 maiores músicas, com o processador 4x mais lento,
+  abrir passou de 161 para 230 ms; com o ajuste desligado, nada muda.
+- **Testes:** a prévia é igual ao começo da página seguinte, nenhum verso se perde nem se repete, nada fica
+  cortado, o teto é respeitado, e os toques, a ☰ e o ajuste são conferidos pelo gesto real. **597 verificações**
+  (16 novas).
+
+**Documentação:** registrado o estudo da tela que acompanha o canto pelo microfone
+(`ANALISE-escuta-ao-vivo.md`), arquivado. Esta prévia nasceu da comparação com outros apps feita nele.
+
+---
+
 ## v0.70.0 — O diagrama do acorde com barra toca o baixo (E/G#, A/C#, F/A…)
 **Recurso (Incremento 3, que encerra o `PLANO-posicoes-acorde.md`).** O diagrama de um acorde com
 barra mostrava a forma do acorde sem o baixo: o E/G# saía como Mi aberto, com Mi no baixo, e não Sol

@@ -2,7 +2,7 @@
 
 App de cifras **offline-first** para ministério de música de igreja. Documento de
 acompanhamento: liga o que já foi construído (ver `CHANGELOG.md`) ao que vem a
-seguir. Atualizado até a **v0.70.0**.
+seguir. Atualizado até a **v0.71.0**.
 
 > **Nome:** o projeto nasceu como **Levita** e foi renomeado para **Louvai** na
 > v0.9.0 — "louvai" é convite a todos adorarem, sem remeter a uma classe
@@ -171,6 +171,8 @@ instalação complexa.
 
 | **v0.70.0** | recurso | **O acorde com barra toca o baixo** (Inc. 3, encerra o `PLANO-posicoes-acorde.md`): formas cadastradas dos mais tocados (`E/G# 4x2100`, `A/C# x42220`, `F/A x03211`…) e busca do baixo em volta de cada posição para os demais. Os 47 acordes com barra do repertório (692 ocorrências) tocam o baixo; quando não há forma possível, o diagrama avisa "sem o baixo". |
 
+| **v0.71.0** | recurso | **Prévia da próxima página** (`PLANO-virada-antecipada.md`): no Modo Página, o fim da página mostra os versos que abrem a seguinte, e dá para virar enquanto eles são cantados, sem acertar o instante. Até 2 versos e no máximo 20% da página; tocar na faixa sempre avança; ajuste no ⚙ Leitura (ligado). |
+
 > O detalhamento de cada versão está em `CHANGELOG.md`.
 
 ---
@@ -186,7 +188,7 @@ instalação complexa.
   que foi escrito e, ao transpor, escolhe ♯/♭ sozinho pelo tom (Bb nunca vira A#),
   capo (a cifra **abre no capotraste salvo** — o capo aparece na exibição, junto de artista/Tom),
   tamanho de fonte (**ajustável por pinça** e lembrado entre sessões), modo escuro/claro, só letra, ocultar tabs, **modos de
-  leitura** (rolagem com auto-scroll opcional **ou** página), navegação por
+  leitura** (rolagem com auto-scroll opcional **ou** página, com **prévia da próxima página**), navegação por
   estrutura (☰), **diagrama de acorde ao tocar no acorde** (pegada no violão, capo-aware)
   e tela sempre acesa (Wake Lock). Cada cifra pode ter **link da versão guia** (YouTube) e
   **observações da música** — ambos **sincronizam** com a equipe (no player; as observações também
@@ -263,7 +265,14 @@ Backlog organizado por tema. A **ordem sugerida** está logo abaixo.
   voltar retoma a última página da anterior. *(entregue na v0.19.0)*
 - [x] **Ajustar a fonte com pinça** (2 dedos sobre a cifra, sem ir ao ⚙ Ajustes) + tamanho da fonte
   **persistido** entre sessões. *(entregue na v0.50.0)*
+- [x] **Prévia da próxima página** (`PLANO-virada-antecipada.md`): virar a página sem acertar o instante.
+  *(entregue na v0.71.0 — falta a avaliação do ministério tocando)*
 - [ ] **Auto-scroll mais esperto:** lembrar velocidade por música; pausar ao tocar a tela.
+- [ ] **Tela acompanhar o canto pelo microfone** — **estudado e arquivado (decisão 2026-12-30).** Funciona no
+  computador, mas o celular provavelmente não dá conta e a ministração confunde o app. Retomar só depois do
+  PWA. O **pedal Bluetooth** também fica de fora por enquanto (distante da realidade do ministério). Números,
+  protótipo e propostas inspiradas em outros apps em `ANALISE-escuta-ao-vivo.md` (a prévia da próxima
+  página saiu de lá).
 - [x] **Modo tela cheia** de apresentação — maximiza a cifra (Fullscreen API) + barra fina
   (Título · Tom · posição). *(entregue na v0.44.0; barra fina na v0.48.1)* — a ☰ estrutura na barra
   compacta **não** foi incluída (fica como evolução, se fizer falta).
@@ -398,4 +407,4 @@ Backlog organizado por tema. A **ordem sugerida** está logo abaixo.
 O ritual de versão é o mesmo nos dois: CHANGELOG → `APP_VERSION` → commit + tag →
 sincronizar o `index.html` (distribuição pelo GitHub Pages).
 
-*Última atualização deste roteiro: v0.70.0.*
+*Última atualização deste roteiro: v0.71.0.*

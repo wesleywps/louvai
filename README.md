@@ -13,8 +13,8 @@ e sem backend: abre no navegador do celular/tablet e compartilha por arquivo ou 
 ## Principais recursos
 
 - **🎤 No palco** — player numa barra só (prioriza a cifra), transposição com **grafia
-  fiel ao tom** (Bb nunca vira A#, mesmo em acorde emprestado), **modo página** ou rolagem
-  com **auto-scroll**, **diagramas de acorde** ao tocar no acorde (mostra a forma com capô e lê a
+  fiel ao tom** (Bb nunca vira A#, mesmo em acorde emprestado), **modo página** (com **prévia
+  da próxima página**, para virar sem acertar o instante) ou rolagem com **auto-scroll**, **diagramas de acorde** ao tocar no acorde (mostra a forma com capô e lê a
   cifra brasileira: C9 sem sétima, G4 suspenso, 7+ = 7M — todo acorde do repertório tem diagrama),
   com **várias posições** (setas ou deslize; a simplificada de 4 cordas do F e do Bm, a forma aberta
   do F7M), a folha **"Todas as posições"**, a **posição que você prefere lembrada** no aparelho e
@@ -47,7 +47,7 @@ e sem backend: abre no navegador do celular/tablet e compartilha por arquivo ou 
   conferência opcional do **tom pelos acordes**, importação à prova de arquivo malformado
   (sem XSS) e **acessível** (foco por teclado, contraste no escuro, alvos de toque grandes).
 
-*Detalhe de cada recurso, versão a versão, no [`CHANGELOG.md`](CHANGELOG.md) — versão atual **v0.70.0**.*
+*Detalhe de cada recurso, versão a versão, no [`CHANGELOG.md`](CHANGELOG.md) — versão atual **v0.71.0**.*
 
 ## Usar
 Abra `louvai.html` no navegador. No celular, use **"Adicionar à Tela de Início"** — desde a

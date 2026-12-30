@@ -462,7 +462,7 @@ ok((await page.evaluate(() => +document.getElementById("p-body").dataset.page)) 
 const noOrphan = await page.evaluate(() => {
   const pages = [...document.getElementById("p-body").children];
   for (let i = 0; i < pages.length - 1; i++) {
-    const lns = [...pages[i].querySelectorAll(".ln")];
+    const lns = [...pages[i].children].filter(l => l.classList.contains("ln"));   // sem a prévia da próxima página
     const last = lns[lns.length - 1];
     if (last && last.querySelector(".chord") && !last.querySelector(".lyr")) return false;
   }
@@ -501,6 +501,91 @@ const dense = await page5.evaluate(() => {
 });
 ok(dense >= 5, "Paginação empacota várias linhas por página no celular (máx " + dense + " linhas/página)");
 await ctx5.close();
+
+// ===== v0.71.0 — Prévia da próxima página (virada antecipada) =====
+const ctxPrevia = await browser.newContext({ viewport: { width: 412, height: 780 }, hasTouch: true });
+const pagePrevia = await ctxPrevia.newPage();
+pagePrevia.on("pageerror", e => jsErrors.push("prévia: " + e.message));
+await pagePrevia.goto(APP_URL); await pagePrevia.waitForTimeout(400);
+await pagePrevia.evaluate(() => {
+  // seções de 2, 3 e 4 versos: as páginas quebram no meio da seção, como no repertório real
+  const body = Array.from({ length: 14 }, (_, i) => `[Parte ${i + 1}]\n\n` + Array.from({ length: 2 + i % 3 }, (_, v) =>
+    `G      D      Em     C\nVerso ${v + 1} da parte ${i + 1}\n`).join("")).join("\n");
+  songs.push({ id: "previa", title: "Prévia", artist: "", key: "G", capo: 0, tags: [], updatedAt: Date.now(), body });
+  settings.autoPull = false; saveSettings(); saveSongs(); openPlayer("previa");
+});
+const abreAjustesPrevia = async () => { await pagePrevia.locator("#p-settings").click(); await pagePrevia.waitForTimeout(300); };
+const fechaAjustesPrevia = async () => { await pagePrevia.locator("#playerbg").click({ position: { x: 10, y: 10 } }); await pagePrevia.waitForTimeout(300); };
+const medePrevia = () => pagePrevia.evaluate(() => {
+  const paginas = [...document.querySelectorAll("#p-body .page")];
+  const proprias = p => [...p.children].filter(l => l.classList.contains("ln")).map(l => l.textContent);
+  const faixas = paginas.map(p => p.querySelector(".previa"));
+  const textos = f => [...f.children].map(l => l.textContent);
+  const indicador = document.getElementById("p-pageind").getBoundingClientRect();
+  return {
+    paginas: paginas.length, atual: curPage(), faixas: faixas.filter(Boolean).length,
+    semNaUltima: !faixas[faixas.length - 1],
+    igualASeguinte: faixas.every((f, i) => !f || textos(f).every((t, j) => t === proprias(paginas[i + 1])[j])),
+    conteudo: paginas.flatMap(proprias).filter(t => t.trim()).join("\n"),
+    cortadas: paginas.filter(p => p.scrollHeight > p.clientHeight).length,
+    maiorFracao: Math.max(0, ...faixas.filter(Boolean).map((f, i) => f.offsetHeight / paginas[0].clientHeight)),
+    atrasDoIndicador: faixas.some(f => f && f.getBoundingClientRect().bottom > indicador.top),
+    escondidaDoLeitor: faixas.every(f => !f || f.getAttribute("aria-hidden") === "true"),
+  };
+});
+await abreAjustesPrevia();
+ok(!(await pagePrevia.locator("#previa-toggle").isVisible()), "Prévia: o ajuste não aparece no modo Rolagem");
+await pagePrevia.locator("#mode-page").click(); await pagePrevia.waitForTimeout(300);
+ok(await pagePrevia.locator("#previa-toggle").isVisible(), "Prévia: o ajuste aparece no Modo Página");
+await fechaAjustesPrevia();
+const comPrevia = await medePrevia();
+ok(comPrevia.paginas >= 3 && comPrevia.faixas === comPrevia.paginas - 1 && comPrevia.semNaUltima,
+  "Prévia: toda página menos a última mostra o começo da seguinte (" + comPrevia.faixas + " de " + comPrevia.paginas + ")");
+ok(comPrevia.igualASeguinte, "Prévia: os versos são os mesmos que abrem a página seguinte");
+ok(comPrevia.cortadas === 0 && !comPrevia.atrasDoIndicador, "Prévia: nada cortado nem atrás do indicador de página");
+ok(comPrevia.maiorFracao > 0 && comPrevia.maiorFracao <= .2, "Prévia: ocupa no máximo 20% da página (" + Math.round(comPrevia.maiorFracao * 100) + "%)");
+ok(comPrevia.escondidaDoLeitor, "Prévia: a cópia fica fora do leitor de tela");
+// o toque na faixa sempre avança: à esquerda e sobre um acorde (que no resto da cifra abre o diagrama)
+const tocaNaFaixa = async (seletor) => {
+  const caixa = await pagePrevia.locator(`#p-body .page:nth-child(${(await medePrevia()).atual + 1}) .previa ${seletor}`).first().boundingBox();
+  await pagePrevia.touchscreen.tap(caixa.x + 6, caixa.y + caixa.height / 2); await pagePrevia.waitForTimeout(700);
+};
+const versoNaFaixa = await pagePrevia.evaluate(() => document.querySelector("#p-body .previa .lyr").textContent);
+await tocaNaFaixa(".lyr");
+ok((await medePrevia()).atual === 1, "Prévia: tocar na faixa avança, mesmo na metade esquerda da tela");
+ok(await pagePrevia.evaluate(verso => {
+  const l = [...document.querySelectorAll("#p-body .page:nth-child(2) > .ln .lyr")].find(e => e.textContent === verso);
+  const r = l && l.getBoundingClientRect(); return !!r && r.left >= 0 && r.left < innerWidth && r.top < innerHeight / 2;
+}, versoNaFaixa), "Prévia: o verso que estava na faixa continua na tela, no alto da página nova");
+await tocaNaFaixa(".chord");
+ok((await medePrevia()).atual === 2 && await pagePrevia.evaluate(() => document.getElementById("chorddiag").classList.contains("hidden")),
+  "Prévia: tocar num acorde da faixa vira a página em vez de abrir o diagrama");
+await pagePrevia.locator("#p-struct").click(); await pagePrevia.waitForTimeout(300);
+ok(await pagePrevia.locator("#sheet-body .sheetitem").count() === 14 && !/·2/.test(await pagePrevia.locator("#sheet-body").innerText()),
+  "Prévia: a ☰ Estrutura não repete a seção que aparece na faixa");
+await pagePrevia.locator("#sheet-body .sheetitem", { hasText: "Parte 1" }).first().click(); await pagePrevia.waitForTimeout(700);
+ok((await medePrevia()).atual === 0, "Prévia: a ☰ Estrutura leva à página da seção, não à cópia");
+// celular deitado com fonte grande: poucas linhas por página, a prévia não pode multiplicar as viradas
+const paginasDeitado = await (async () => {
+  await pagePrevia.setViewportSize({ width: 780, height: 412 });
+  return pagePrevia.evaluate(() => {
+    const conta = ligada => { settings.previaPagina = ligada; fontSize = 24; drawPlayer(); return pageCount(); };
+    const r = { sem: conta(false), com: conta(true) }; fontSize = 15; return r;
+  });
+})();
+ok(paginasDeitado.com <= paginasDeitado.sem * 1.1, "Prévia: deitado com fonte grande não multiplica as páginas (" + paginasDeitado.sem + "→" + paginasDeitado.com + ")");
+await pagePrevia.setViewportSize({ width: 412, height: 780 }); await pagePrevia.waitForTimeout(400);
+await abreAjustesPrevia();
+await pagePrevia.locator("#previa-toggle").click(); await pagePrevia.waitForTimeout(300);
+await fechaAjustesPrevia();
+const semPrevia = await medePrevia();
+ok(semPrevia.faixas === 0 && semPrevia.paginas <= comPrevia.paginas, "Prévia: o ajuste desligado tira a faixa");
+ok(semPrevia.conteudo === comPrevia.conteudo, "Prévia: nenhum verso se perde ou se repete no conteúdo das páginas");
+await pagePrevia.reload(); await pagePrevia.waitForTimeout(400);
+await pagePrevia.evaluate(() => openPlayer("previa")); await pagePrevia.waitForTimeout(300);
+ok((await medePrevia()).faixas === 0 && await pagePrevia.locator("#previa-toggle").getAttribute("aria-pressed") === "false",
+  "Prévia: o ajuste desligado fica lembrado ao reabrir o app");
+await ctxPrevia.close();
 
 // ===== v0.21.0 — Compartilhar por link (auto-importável, serverless) =====
 // round-trip dos helpers: packData→unpackData devolve o JSON idêntico (gzip ou fallback)

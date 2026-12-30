@@ -364,6 +364,9 @@ body.light .keyhint{color:#b45309}
 .cifra.paged .page{flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;
   height:var(--page-h);overflow:hidden;padding:8px 18px 0}
 .cifra.paged .ln{display:block;white-space:pre;min-height:1em}
+/* prévia da próxima página: cor cheia porque é para ler tocando; a linha é box-shadow porque
+   uma borda ocuparia altura e estouraria a página que cabe justa */
+.cifra.paged .previa{margin:0 -18px;padding:0 18px;background:var(--panel);box-shadow:0 -1px 0 var(--accent)}
 /* indicador discreto "p / N" — só no modo página */
 .pageind{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));
   transform:translateX(-50%);z-index:24;pointer-events:none;
@@ -951,6 +954,9 @@ body.light .keyhint{color:#b45309}
     <div class="ctrl"><span class="lbl">Modo de leitura</span>
       <span class="grp seg"><button id="mode-scroll" class="on">Rolagem</button><button id="mode-page">Página</button></span>
     </div>
+    <div class="ctrl toggle hidden" id="previa-ctrl"><span class="lbl">Prévia da próxima página</span>
+      <span class="grp"><button id="previa-toggle" aria-label="Mostrar o começo da próxima página no fim da atual" aria-pressed="true"></button></span>
+    </div>
     <div class="ctrl toggle"><span class="lbl">Só letra (esconde acordes)</span>
       <span class="grp"><button id="lyr-toggle" aria-label="Só letra (esconde acordes)" aria-pressed="false"></button></span>
     </div>
@@ -1013,7 +1019,7 @@ body.light .keyhint{color:#b45309}
    • Escalas/Setlists  (recência, lista, detalhe, editor, seletor, Apresentação)
    • Sheet & toast · Tema · Busca · Boot
    ========================================================================= */
-const APP_VERSION = "0.70.0";  // ← versão do app (ver CHANGELOG.md)
+const APP_VERSION = "0.71.0";  // ← versão do app (ver CHANGELOG.md)
 
 /* ---------- Música: notas e transposição ---------- */
 const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -2701,6 +2707,7 @@ function openPlayer(id, ctx, atLast){   // atLast: abrir na ÚLTIMA página (ao 
   $("#checkkey-toggle").classList.toggle("on",!!settings.checkKey); $("#checkkey-toggle").setAttribute("aria-pressed",String(!!settings.checkKey));
   $("#halo-toggle").classList.toggle("on",settings.chordHalo!==false); $("#halo-toggle").setAttribute("aria-pressed",String(settings.chordHalo!==false));
   $("#wrap-toggle").classList.toggle("on",settings.wrapLines!==false); $("#wrap-toggle").setAttribute("aria-pressed",String(settings.wrapLines!==false));
+  $("#previa-toggle").classList.toggle("on",previaLigada()); $("#previa-toggle").setAttribute("aria-pressed",String(previaLigada()));
   $("#p-body").dataset.page=0;   // sempre abre na 1ª página (vale também p/ o modo Apresentar)
   applyReadMode();               // ajusta modo (rolagem/página) e a visibilidade da barra
   if(escalaCtx){
@@ -2904,6 +2911,7 @@ $("#checkkey-toggle").onclick=()=>{settings.checkKey=!settings.checkKey;saveSett
 $("#scrollbar-toggle").onclick=()=>{settings.showScrollbar=!settings.showScrollbar;saveSettings();const b=$("#scrollbar-toggle");b.classList.toggle("on",!!settings.showScrollbar);b.setAttribute("aria-pressed",String(!!settings.showScrollbar));applyScrollbar();};
 $("#halo-toggle").onclick=()=>{const on=!(settings.chordHalo!==false);settings.chordHalo=on;saveSettings();const b=$("#halo-toggle");b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));drawPlayer();};
 $("#wrap-toggle").onclick=()=>{const on=!(settings.wrapLines!==false);settings.wrapLines=on;saveSettings();const b=$("#wrap-toggle");b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));drawPlayer();};
+$("#previa-toggle").onclick=()=>{const on=!previaLigada();settings.previaPagina=on;saveSettings();const b=$("#previa-toggle");b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));drawPlayer();};
 // memória da posição do acorde (Inc. 2): o interruptor e o "Esquecer (N)" moram no ⚙ Leitura
 function pintaAjustesDePosicao(){
   const on=lembrarPosicaoLigado(), b=$("#chordpos-toggle"), n=posicoesLembradasValidas();
@@ -2969,7 +2977,7 @@ function scrollToSec(el){
   window.scrollTo({top:Math.max(0,y),behavior:"smooth"});
 }
 $("#p-struct").onclick=()=>{
-  const secs=[...document.querySelectorAll("#p-body .sec")].filter(el=>!/\btab\b/i.test(el.textContent));
+  const secs=[...document.querySelectorAll("#p-body .sec")].filter(el=>!/\btab\b/i.test(el.textContent) && !el.closest(".previa"));
   if(!secs.length){ toast("Esta cifra não tem seções marcadas"); return; }
   const labels=secs.map(el=>el.textContent.replace(/^\[|\]$/g,"").trim());
   const total={}; labels.forEach(l=>total[l]=(total[l]||0)+1);
@@ -3020,6 +3028,7 @@ function applyReadMode(){
   $("#mode-scroll").classList.toggle("on",!paged);
   $("#mode-page").classList.toggle("on",paged);
   $("#scrollbar-ctrl").classList.toggle("hidden",paged);   // auto-scroll só faz sentido na rolagem
+  $("#previa-ctrl").classList.toggle("hidden",!paged);
   $("#p-pageind").classList.toggle("hidden",!paged);
   if(paged){ stopScroll(); $("#scrollbar-mini").classList.add("hidden"); }
   else applyScrollbar();
@@ -3057,6 +3066,41 @@ function pageUnits(html){
   if(cur.length) units.push(cur);
   return units;
 }
+const linhaEmBranco=l=>l.replace(/<[^>]*>/g,"").trim()==="";
+const linhaDaPagina=l=>{ const d=document.createElement("div"); d.className="ln"; d.innerHTML=l; return d; };
+/* PRÉVIA DA PRÓXIMA PÁGINA (v0.71.0): o fim da página repete os versos que abrem a seguinte. Como eles
+   estão na tela antes E depois da virada, o toque pode vir em qualquer momento enquanto são cantados,
+   em vez de no instante exato. O teto existe porque, com o celular deitado e poucas linhas por página,
+   a prévia multiplicaria as viradas. Medições em PLANO-virada-antecipada.md. */
+const PREVIA_VERSOS=2, PREVIA_TETO=.2;
+function previaLigada(){ return settings.previaPagina!==false; }
+const soTituloDeSecao=l=>l.includes('class="sec"') && !l.includes('class="chord"');
+const temVerso=linhas=>linhas.some(l=>!linhaEmBranco(l) && !soTituloDeSecao(l));
+/* unidades [de,ate) que formam a prévia a partir de i, ou null se nem o 1º verso cabe no teto.
+   O título da seção acompanha o verso, sem contar como um. */
+function previaAPartirDe(units,alturas,i,teto){
+  while(i<units.length && units[i].every(linhaEmBranco)) i++;   // a página seguinte também pula o branco inicial
+  let previa=null, altura=0, versos=0;
+  for(let k=i;k<units.length && versos<PREVIA_VERSOS;k++){
+    altura+=alturas[k];
+    if(altura>teto) break;
+    if(temVerso(units[k])){ versos++; previa={de:i, ate:k+1, altura}; }
+  }
+  return previa;
+}
+/* mede todas as unidades numa tacada: medir a prévia no DOM a cada unidade triplicava o tempo de abrir a cifra */
+function medeUnidades(page,units){
+  const linhas=units.map(u=>u.map(linhaDaPagina));
+  page.append(...linhas.flat());
+  const alturas=linhas.map(ls=>ls.reduce((soma,l)=>soma+l.getBoundingClientRect().height,0));
+  page.replaceChildren();
+  return alturas;
+}
+function anexaPrevia(page,linhas){
+  const faixa=document.createElement("div"); faixa.className="previa"; faixa.setAttribute("aria-hidden","true");
+  faixa.append(...linhas.map(linhaDaPagina));
+  page.appendChild(faixa);
+}
 /* monta as páginas medindo a altura REAL no DOM */
 function paginate(html){
   const b=$("#p-body");
@@ -3072,25 +3116,32 @@ function paginate(html){
   const bottom=pr.height ? pr.top-8 : window.innerHeight-24;  // fallback: janela − folga
   const avail=Math.max(60, bottom-top);                      // piso pequeno só p/ evitar página 0px
   b.style.setProperty("--page-h", avail+"px");
-  const isBlank=l=>l.replace(/<[^>]*>/g,"").trim()==="";
-  const mkLn=l=>{ const d=document.createElement("div"); d.className="ln"; d.innerHTML=l; return d; };
   const newPage=()=>{ const p=document.createElement("div"); p.className="page"; b.appendChild(p); return p; };
-  let page=newPage(), hasContent=false;
-  for(const unit of pageUnits(html)){
-    if(!hasContent && unit.every(isBlank)) continue;          // não começa página com linha em branco
-    const lns=unit.map(mkLn); lns.forEach(l=>page.appendChild(l));
-    // overflow = conteúdo passou da CAIXA da página. Comparar scrollHeight com
-    // clientHeight (ambos inteiros, do MESMO elemento) — e não com avail, que é
-    // fracionário: o arredondamento de clientHeight passava de avail e quebrava a
-    // página a cada unidade (cifra virava 1 linha por página). Bug de sub-pixel.
-    if(page.scrollHeight>page.clientHeight && hasContent){     // estourou: a unidade inteira vai pra próxima página
-      lns.forEach(l=>page.removeChild(l));
-      page=newPage(); hasContent=false;
-      if(unit.every(isBlank)) continue;
-      lns.forEach(l=>page.appendChild(l));
+  let page=newPage(), hasContent=false, previa=null;
+  const units=pageUnits(html), teto=avail*PREVIA_TETO, alturas=previaLigada() ? medeUnidades(page,units) : null;
+  // overflow = conteúdo passou da CAIXA da página. Comparar scrollHeight com
+  // clientHeight (ambos inteiros, do MESMO elemento) — e não com avail, que é
+  // fracionário: o arredondamento de clientHeight passava de avail e quebrava a
+  // página a cada unidade (cifra virava 1 linha por página). Bug de sub-pixel.
+  const estourou=()=>page.scrollHeight>page.clientHeight;
+  // .5 = a mesma tolerância que o arredondamento dá ao estourou()
+  const sobra=()=>page.clientHeight+.5-(page.lastChild.getBoundingClientRect().bottom-page.getBoundingClientRect().top);
+  units.forEach((unit,i)=>{
+    const emBranco=unit.every(linhaEmBranco);
+    if(!hasContent && emBranco) return;                       // não começa página com linha em branco
+    const lns=unit.map(linhaDaPagina), proxima=alturas && previaAPartirDe(units,alturas,i+1,teto);
+    page.append(...lns);
+    const faltaLugar=estourou() || (proxima && proxima.altura>sobra());
+    if(hasContent && faltaLugar){                             // a unidade inteira vai pra próxima página
+      lns.forEach(l=>l.remove());
+      if(previa) anexaPrevia(page,units.slice(previa.de,previa.ate).flat());
+      page=newPage(); hasContent=false; previa=null;
+      if(emBranco) return;
+      page.append(...lns);
     }
+    previa=proxima && proxima.altura<=sobra() ? proxima : null;   // unidade maior que a página: o conteúdo tem prioridade
     hasContent=true;
-  }
+  });
   if(b.children.length>1 && b.lastChild.childElementCount===0) b.removeChild(b.lastChild);
   b.dataset.pages=b.children.length;
   const cur=Math.max(0,Math.min(b.children.length-1, +(b.dataset.page||0)));   // clampa a página atual
@@ -3151,12 +3202,15 @@ pbody.addEventListener("pointerup",e=>{
   // só ignora se foi ARRASTE (mexeu) — um toque parado, mesmo demorado, ainda conta;
   // limiar de 16px acomoda o tremor natural do dedo no palco.
   const moved = Math.abs(e.clientX-pgDownX)>16 || Math.abs(e.clientY-pgDownY)>16;
+  const paradoEBreve = !moved && Date.now()-pgDownT<=900;
+  // na prévia o toque sempre avança, mesmo à esquerda ou sobre um acorde: quem toca ali quer a próxima página
+  if(paradoEBreve && e.target.closest && e.target.closest(".previa")){ goPage(1); return; }
   // toque PARADO em cima de um acorde abre o diagrama (vale na rolagem e na página),
   // e não vira a página — tem prioridade sobre o virar-página.
   const ch = !moved && e.target.closest && e.target.closest(".chord");
   if(ch){ showChordDiagram(ch.textContent, ch); return; }
   if(!isPageMode()) return;
-  if(moved || Date.now()-pgDownT>900) return;
+  if(!paradoEBreve) return;
   goPage(e.clientX < window.innerWidth/2 ? -1 : 1);
 });
 pbody.addEventListener("pointercancel",e=>{ pgPtrs.delete(e.pointerId); if(pgPtrs.size<2) pinching=false; if(pgPtrs.size===0) pinchWasActive=false; });

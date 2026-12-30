@@ -126,7 +126,7 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
     Modo Página, menu de estrutura, Wake Lock, **compartilhar/receber por link**
     (`#imp=`), **contagem ao sincronizar**, **detecção/validação de tom** e a
     compatibilidade com o nome antigo.
-    Falhou = sai com código ≠ 0 e lista o que quebrou. (~581 verificações na v0.70.0.)
+    Falhou = sai com código ≠ 0 e lista o que quebrou. (~597 verificações na v0.71.0.)
 - **Manual:** abra `louvai.html` no navegador (ou no celular) e percorra o fluxo.
 
 ---
@@ -184,6 +184,9 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   26 achados incorporados): pré-requisito na **v0.67.2** (toque que fechava o diagrama no celular),
   **Inc. 1** na **v0.68.0** (leitura da cifra), **Inc. 2** na **v0.69.0** (posições, folha e memória) e
   **Inc. 3** na **v0.70.0** (baixo do acorde com barra).
+- `docs/planos/PLANO-virada-antecipada.md` — **prévia da próxima página** no Modo Página (virar sem acertar o
+  instante): faixa × meia página, teto de 20% e medições no repertório real — **implementado na v0.71.0**,
+  revalidado com protótipo antes de codar. Falta a avaliação do ministério tocando.
 - `docs/planos/PLANO-ui.md` — polimento de UI/ícones em **ondas**, **concluído (v0.28.0→v0.36.1)**: Onda 1
   (ganhos rápidos + ícone do Backup, v0.28.0); Onda 2 (ícones SVG inline via `ICONS`/`icon()`,
   v0.29.0); Onda 3 = M2 ⚙ seções (v0.30.0) · M4 linguagem de card (v0.31.0) · M5 `#reposheet`
@@ -194,6 +197,10 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   "Horizonte"). Ícone + `manifest.webmanifest` mínimo já saíram (v0.46.0); falta o **service worker**
   (Inc.1). **Status: 🟡 em andamento.**
 - `docs/PROMPT-icone.md` — prompt p/ o Claude design **gerar o ícone do app** + passos pós-geração.
+- `docs/analises/ANALISE-escuta-ao-vivo.md` — estudo da **tela acompanhar o canto pelo microfone**
+  (laboratório com gravações reais) — **arquivado (2026-12-30)**, junto com o pedal Bluetooth. Traz os números,
+  o protótipo do seguidor de letra e **propostas** inspiradas em outros apps (a 2 virou a v0.71.0; as demais
+  não estão aprovadas).
 - `docs/mockups/` — **registros de decisões de UI** (mockups HTML versionados, abre no navegador).
   Ex.: `barra-tela-cheia-v0.48.1.html` (decisão da barra fina do modo tela cheia). Artefatos de
   histórico, não fazem parte do app.
@@ -475,6 +482,15 @@ controle + MEDIÇÃO do render, não por `settings`** · **`npm run deploy`** (a
   Halo com raio `--chord-halo-r` (**6px**, era 14px). Toggle **"Brilho dos acordes"** (`#halo-toggle`,
   `settings.chordHalo`) → `.cifra.no-halo .chord{text-shadow:none;background:none}` (tira brilho **e**
   chip; aplicado no `drawPlayer`, estado setado no `openPlayer`).
+- **Prévia da próxima página (v0.71.0):** no Modo Página, o fim de cada página repete os versos que abrem a
+  seguinte (`.previa`), para a virada caber em qualquer momento enquanto são cantados. `medeUnidades` mede
+  todas as unidades de uma vez (medir a faixa a cada unidade **triplicava** o tempo de abrir a cifra);
+  `previaAPartirDe` escolhe até `PREVIA_VERSOS` (2) dentro de `PREVIA_TETO` (20% da página, senão o celular
+  deitado multiplica as viradas); o `paginate` só aceita a unidade se sobrar lugar para a prévia do que vem
+  depois. ⚠️ **A faixa é uma CÓPIA do texto:** quem varrer `#p-body` atrás de `.sec`/`.chord`/`.ln` precisa
+  ignorar `.previa` (a ☰ já faz isso). A linha divisória é `box-shadow` porque borda ocuparia altura.
+  Toque breve na faixa = `goPage(1)`, antes do diagrama e do lado da tela. `settings.previaPagina` (ligado),
+  `#previa-toggle`, visível só no Modo Página.
 - **Quebra de linha automática (v0.56.0):** ao ampliar, a linha longa não some pro lado — quebra em
   **blocos** que cabem, mantendo o alinhamento acorde-sobre-letra. Função PURA **`rewrapBody(texto,cols)`**
   (roda ANTES do `renderCifra`, que NÃO muda — regra nº3): corta o par (acorde, letra) nos MESMOS limites
@@ -682,7 +698,9 @@ ainda não tem** — publicar ou enviar ao líder (v0.67.0–v0.67.1).
 no mesmo toque no celular (v0.67.2); a **leitura da cifra brasileira** e diagrama para todo acorde do
 repertório (v0.68.0); voltar morto na tela cheia + deploy em Node 24 (v0.68.1); **várias posições**,
 folha "Todas as posições" e **memória da posição** (v0.69.0); e o **baixo do acorde com barra**
-(v0.70.0). *Follow-up de campo aberto:* salvar o tom **na escala** (`it.key`), o gesto do ensaio.
+(v0.70.0).
+**Virada de página (v0.71.0, `PLANO-virada-antecipada.md`):** a prévia da próxima página, nascida do estudo
+arquivado da escuta pelo microfone. *Follow-up de campo aberto:* salvar o tom **na escala** (`it.key`), o gesto do ensaio.
 Ver os `PLANO-*.md`.
 Ver `ROTEIRO-louvai.md` (seções 4 e 5). **Próximo passo imediato:**
 1. ✅ **Validação visual no celular** (dark/light) — **concluída (2026-06-26)**; o app está **em teste de
